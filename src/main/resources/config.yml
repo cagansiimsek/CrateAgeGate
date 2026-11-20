@@ -1,0 +1,37 @@
+# CrateAgeGate settings.
+# A wrong value keeps its default and is named (file, key, value) in the server log.
+# /crateagegate reload applies every setting below without a restart.
+
+gate:
+  # true: before a player's first crate opening, a menu asks whether they are 18 or older.
+  #   Players who answered "18 or older" open crates normally.
+  #   Players who answered "under 18" cannot open crates and are pointed to /keyexchange.
+  # false: the plugin does not touch crate openings at all (stored answers are kept).
+  # Crate previews are never blocked. Players with the permission crateagegate.bypass are never asked.
+  enabled: true
+
+exchange:
+  # Who may use /keyexchange (they also need the permission crateagegate.exchange, given to everyone by default):
+  #   minors   - only players whose stored answer is "under 18"
+  #   everyone - every player, whatever their answer
+  who: minors
+
+  # Price of a reward in keys of its crate:
+  #   cost = round up (cost-multiplier x keys per opening x 100 / chance in percent), at least 1
+  # The chance is the real chance this player has to win the reward with one opening. Keys per opening is what one
+  # opening of the crate costs (the cheapest cost option when there are several).
+  # Example: a reward with a 5% chance in a 1-key crate costs 20 keys at 1.0 and 30 keys at 1.5.
+  # Crates with an opening cooldown, crates that cost anything other than one kind of key, and crates whose opening
+  # lets the player pick rewards are never offered.
+  # Must be a number greater than 0.
+  cost-multiplier: 1.0
+
+  # Highest price in keys. A reward that would cost more is shown as not available. 0 = no maximum.
+  max-cost: 0
+
+  # Crate ids that are left out of the key exchange.
+  excluded-crates: []
+
+  # Single rewards that are left out of the key exchange, written as crate_id:reward_id.
+  # Example: ["legendary_crate:big_prize"]
+  excluded-rewards: []

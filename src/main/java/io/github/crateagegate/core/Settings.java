@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 CrateAgeGate contributors
+package io.github.crateagegate.core;
+
+import io.github.crateagegate.api.AgeStatus;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * The values of {@code config.yml}. A wrong value keeps its default and is reported as a problem naming the file, key
+ * and value.
+ *
+ * @param gateEnabled     {@code gate.enabled}
+ * @param who             {@code exchange.who}
+ * @param costMultiplier  {@code exchange.cost-multiplier}
+ * @param maxCost         {@code exchange.max-cost} (0 = no maximum)
+ * @param excludedCrates  {@code exchange.excluded-crates}, lower case crate ids
+ * @param excludedRewards {@code exchange.excluded-rewards}, lower case {@code crate:reward} pairs
+ */
+public record Settings(boolean gateEnabled, Who who, double costMultiplier, int maxCost,
+                       Set<String> excludedCrates, Set<String> excludedRewards) {
+
+    public static final String FILE = "config.yml";
+
+    /** Who may use the key exchange. */
+    public enum Who {
+        /** Only players whose stored answer is {@link AgeStatus#MINOR}. */
+        MINORS,
+        /** Every player with the permission, whatever their answer. */
+        EVERYONE;
+
+        public boolean allows(Optional<AgeStatus> status) {
+            return this == EVERYONE || status.orElse(null) == AgeStatus.MINOR;
+        }
+    }
+
+    public Settings {
+        excludedCrates = Collections.unmodifiableSet(new LinkedHashSet<>(excludedCrates));
+        excludedRewards = Collections.unmodifiableSet(new LinkedHashSet<>(excludedRewards));
+    }
+
+    public static Settings defaults() {
+        return new Settings(true, Who.MINORS, 1.0, 0, Set.of(), Set.of());
+    }
+
+    public boolean isCrateExcluded(String crateId) {
+        return excludedCrates.contains(crateId.toLowerCase(Locale.ROOT));
+    }
+
+    public boolean isRewardExcluded(String crateId, String rewardId) {
+        return isCrateExcluded(crateId)
+            || excludedRewards.contains(crateId.toLowerCase(Locale.ROOT) + ":" + rewardId.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Reads the settings from flat {@code key -> value} pairs (as YAML gives them).
+     *
+     * @param values   the values; a missing key keeps its default silently
+     * @param problems receives one line per wrong value
+     */
+    public static Settings parse(Map<String, ?> values, List<String> problems) {
+        Settings d = defaults();
+        boolean gateEnabled = readBoolean(values, "gate.enabled", d.gateEnabled(), problems);
+        Who who = readWho(values, d.who(), problems);
+        double multiplier = readMultiplier(values, d.costMultiplier(), problems);
+        int maxCost = readMaxCost(values, d.maxCost(), problems);
+        Set<String> crates = readIds(values, "exchange.excluded-crates", false, problems);
+        Set<String> rewards = readIds(values, "exchange.excluded-rewards", true, problems);
+        return new Settings(gateEnabled, who, multiplier, maxCost, crates, rewards);
+    }
+
+    private static boolean readBoolean(Map<String, ?> values, String key, boolean fallback, List<String> problems) {
+        Object raw = values.get(key);
+        if (raw == null) {
+            return fallback;
+        }
+        if (raw instanceof Boolean b) {
+            return b;
+        }
+        problems.add(problem(key, raw, "expected true or false"));
+        return fallback;
+    }
+
+    private static Who readWho(Map<String, ?> values, Who fallback, List<String> problems) {
+        String key = "exchange.who";
+        Object raw = values.get(key);
+        if (raw == null) {
+            return fallback;
+        }
+        String text = String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
+        return switch (text) {
+            case "minors" -> Who.MINORS;
+            case "everyone" -> Who.EVERYONE;
+            default -> {
+                problems.add(problem(key, raw, "expected minors or everyone"));
+                yield fallback;
+            }
+        };
+    }
+
+    private static double readMultiplier(Map<String, ?> values, double fallback, List<String> problems) {
+        String key = "exchange.cost-multiplier";
+        Object raw = values.get(key);
+        if (raw == null) {
+            return fallback;
+        }
+        if (raw instanceof Number n && n.doubleValue() > 0 && Double.isFinite(n.doubleValue())) {
+            return n.doubleValue();
+        }
+        problems.add(problem(key, raw, "expected a number greater than 0"));
+        return fallback;
+    }
+
+    private static int readMaxCost(Map<String, ?> values, int fallback, List<String> problems) {
+        String key = "exchange.max-cost";
+        Object raw = values.get(key);
+        if (raw == null) {
+            return fallback;
+        }
+        if ((raw instanceof Integer || raw instanceof Long || raw instanceof Short) && ((Number) raw).longValue() >= 0
+            && ((Number) raw).longValue() <= Integer.MAX_VALUE) {
+            return ((Number) raw).intValue();
+        }
+        problems.add(problem(key, raw, "expected a whole number, 0 or more"));
+        return fallback;
+    }
+
+    private static Set<String> readIds(Map<String, ?> values, String key, boolean pairs, List<String> problems) {
+        Object raw = values.get(key);
+        Set<String> result = new LinkedHashSet<>();
+        if (raw == null) {
+            return result;
+        }
+        if (!(raw instanceof List<?> list)) {
+            problems.add(problem(key, raw, "expected a list"));
+            return result;
+        }
+        List<String> bad = new ArrayList<>();
+        for (Object entry : list) {
+            String text = entry == null ? "" : String.valueOf(entry).trim().toLowerCase(Locale.ROOT);
+            if (valid(text, pairs)) {
+                result.add(text);
+            } else {
+                bad.add(String.valueOf(entry));
+            }
+        }
+        for (String entry : bad) {
+            problems.add(FILE + ": " + key + " entry '" + entry + "' is not valid ("
+                + (pairs ? "expected crate_id:reward_id" : "expected a crate id") + "); the entry is ignored.");
+        }
+        return result;
+    }
+
+    private static boolean valid(String text, boolean pair) {
+        if (text.isEmpty() || text.chars().anyMatch(Character::isWhitespace)) {
+            return false;
+        }
+        if (!pair) {
+            return text.indexOf(':') < 0;
+        }
+        int colon = text.indexOf(':');
+        return colon > 0 && colon < text.length() - 1 && text.indexOf(':', colon + 1) < 0;
+    }
+
+    private static String problem(String key, Object value, String expected) {
+        return FILE + ": " + key + " = '" + value + "' is not valid (" + expected + "); the default is used.";
+    }
+}

@@ -1,0 +1,27 @@
+name: CrateAgeGate
+version: '${version}'
+main: io.github.crateagegate.CrateAgeGatePlugin
+api-version: '1.21'
+depend: [ExcellentCrates]
+description: Asks players once whether they are 18 or older before they open crates, and offers a key exchange to players under 18.
+
+commands:
+  crateagegate:
+    description: Staff commands for stored age answers.
+    usage: /crateagegate <info|set|reset|reload>
+    permission: crateagegate.admin
+  keyexchange:
+    description: Trade crate keys for a reward of your choice.
+    usage: /keyexchange
+    permission: crateagegate.exchange
+
+permissions:
+  crateagegate.bypass:
+    description: Never asked the age question; crates open normally.
+    default: false
+  crateagegate.admin:
+    description: Use /crateagegate (info, set, reset, reload).
+    default: op
+  crateagegate.exchange:
+    description: Use /keyexchange.
+    default: true

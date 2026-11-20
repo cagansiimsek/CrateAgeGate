@@ -1,0 +1,102 @@
+# CrateAgeGate texts. Format: MiniMessage (https://docs.advntr.dev/minimessage/format.html).
+# Every line can be changed. A missing or wrong entry falls back to the English default and is named in the log.
+# An empty text ("") switches a chat message off.
+# <prefix> inserts the "prefix" line. Placeholders are listed next to the texts that offer them.
+# Changes take effect after /crateagegate reload.
+
+prefix: "<dark_gray>[<gold>Crates</gold>]</dark_gray> "
+
+general:
+  no-permission: "<prefix><red>You do not have permission to do that."
+  players-only: "<prefix><red>Only players can use this command."
+
+gate:
+  try-again: "<prefix><red>Your data is still loading. Please try again in a moment."
+  minor: "<prefix><gray>Crates are not available to players under 18. Use <white>/keyexchange</white> to trade keys for a reward of your choice."
+  answered-adult: "<prefix><green>Thank you, your answer is saved. Open the crate again to continue."
+  answered-minor: "<prefix><gray>Thank you, your answer is saved. Crates stay closed for you; use <white>/keyexchange</white> to trade keys for a reward of your choice."
+  save-failed: "<prefix><red>Your answer could not be saved. Please try again later."
+  already-answered: "<prefix><gray>You have already answered. Only staff can change your answer."
+
+# The menu shown the first time a player opens a crate.
+question:
+  title: "Before you open a crate"
+  info-name: "<gold>Please read"
+  info-lore:
+    - "<gray>Crates give random rewards."
+    - "<gray>Opening crates is a form of gambling."
+    - "<gray>Crates are only for players aged 18 or older."
+    - "<gray>You are asked once. Only staff can change your answer."
+  adult-name: "<green>I am 18 or older"
+  adult-lore:
+    - "<gray>Crates open normally."
+  minor-name: "<red>I am under 18"
+  minor-lore:
+    - "<gray>Crates stay closed for you."
+    - "<gray>You can trade keys for a reward of"
+    - "<gray>your choice with /keyexchange."
+
+# The key exchange. Placeholders: <crate> crate name, <reward> reward name, <cost> keys needed,
+# <keys> keys the player has, <key> key name.
+exchange:
+  not-allowed: "<prefix><red>The key exchange is only for players who are under 18."
+  loading: "<prefix><red>Crate data is still loading. Please try again in a moment."
+  no-crates: "<prefix><gray>There are no crates to trade keys for."
+  busy: "<prefix><red>Please wait, your last exchange is still being handled."
+  crates-title: "Key exchange: choose a crate"
+  rewards-title: "Key exchange: <crate>"
+  confirm-title: "Confirm the exchange"
+  crate-lore:
+    - "<yellow>Click to see the rewards."
+  crate-unavailable-lore:
+    - "<red>This crate has no key exchange."
+  crate-cooldown-lore:
+    - "<red>This crate has an opening cooldown,"
+    - "<red>so it has no key exchange."
+  reward-cost-lore:
+    - ""
+    - "<gray>Cost: <white><cost> keys"
+    - "<gray>You have: <white><keys> keys"
+    - "<yellow>Click to choose this reward."
+  reward-unavailable-lore:
+    - ""
+    - "<red>Not available in the key exchange."
+  keys-name: "<gold>Your keys"
+  keys-lore:
+    - "<gray>You have <white><keys></white> × <key>"
+  previous-name: "<yellow>Previous page"
+  next-name: "<yellow>Next page"
+  back-name: "<yellow>Back"
+  confirm-name: "<green>Confirm: pay <cost> keys"
+  confirm-lore:
+    - "<gray>You get: <reward>"
+    - "<gray>You have: <white><keys> keys"
+  cancel-name: "<red>Cancel"
+  not-enough-keys: "<prefix><red>You need <white><cost></white> keys but have <white><keys></white>."
+  inventory-full: "<prefix><red>Please free one inventory slot first."
+  changed: "<prefix><red>This offer has changed or is no longer available. Please look again."
+  success: "<prefix><green>Done: you paid <white><cost></white> keys for <reward><green>."
+  failed: "<prefix><red>The exchange failed. Your keys were given back."
+  give-failed: "<prefix><red>Something went wrong while giving your reward. Staff were informed and will check it."
+
+# Staff command. Placeholders: <player> name, <status> answer, <when> date and time, <by> who set it.
+admin:
+  usage:
+    - "<gold>/crateagegate info <player></gold> <gray>show the stored answer"
+    - "<gold>/crateagegate set <player> adult|minor</gold> <gray>change the stored answer"
+    - "<gold>/crateagegate reset <player></gold> <gray>remove the answer; the player is asked again"
+    - "<gold>/crateagegate reload</gold> <gray>reload config.yml and messages.yml"
+  unknown-player: "<prefix><red>No player named <white><player></white> is known to this server."
+  info: "<prefix><gray><white><player></white>: <white><status></white> (set <white><when></white> by <white><by></white>)"
+  info-none: "<prefix><gray><white><player></white> has not answered yet."
+  database-error: "<prefix><red>The database could not be used. See the server log."
+  set: "<prefix><green><white><player></white> is now set to <white><status></white>."
+  reset: "<prefix><green>The answer of <white><player></white> was removed. They will be asked again."
+  reset-none: "<prefix><gray><white><player></white> had no stored answer."
+  own-answer: "<prefix><red>You cannot change your own answer. Ask another staff member."
+  reloaded: "<prefix><green>config.yml and messages.yml were reloaded."
+
+# Words used inside other messages.
+status:
+  adult: "18 or older"
+  minor: "under 18"
