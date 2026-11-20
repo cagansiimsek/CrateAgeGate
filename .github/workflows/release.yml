@@ -1,0 +1,49 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds the plugin and attaches the jar to a GitHub release.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check that the tag matches the project version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' build.gradle.kts)"
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "Tag ${TAG} does not match version ${version} in build.gradle.kts" >&2
+            exit 1
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Build and test
+        run: bash ./gradlew build --console=plain
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          jar="build/libs/CrateAgeGate-${VERSION}.jar"
+          test -f "${jar}"
+          (cd build/libs && sha256sum "CrateAgeGate-${VERSION}.jar" > "CrateAgeGate-${VERSION}.jar.sha256")
+          gh release create "${TAG}" "${jar}" "${jar}.sha256" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "CrateAgeGate ${VERSION}" \
+            --notes "Requires Paper 1.21.x, Java 21 and ExcellentCrates. See README.md for installation and limits, and CHANGELOG.md for changes."
