@@ -75,7 +75,11 @@ the plugin shows (MiniMessage format); a missing or wrong text falls back to the
      opening limit only works together with the cooldown);
    - the crate's opening does not let the player **pick** rewards (a "selectable" opening);
    - the player has permission to open the crate.
-2. Clicking a crate lists its rewards, each with its price and the number of keys the player has.
+2. Clicking a crate lists its rewards, each with its chance, its price and the number of keys the player has. The menus
+   are plain chest menus (they work for Bedrock players too): a striped awning on the top row, a frame, 28 icons per
+   page, and the buttons (back, previous, your keys, next) in the bottom row. Crate icons show the crate's item
+   material with the crate's own name, description and number of rewards. Colours and wording are in `messages.yml`
+   (`exchange.*`).
 3. Clicking a reward opens a confirm page. **Confirm** takes the keys and gives the reward right away, the same way an
    opening would give it (items, commands, broadcast, win limits, the crate's reward log). Everything is checked again
    at that moment: the crate's rules above, the price, the keys the player has, whether crate and reward still exist,

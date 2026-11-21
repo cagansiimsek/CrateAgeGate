@@ -45,6 +45,7 @@ public final class ConfirmMenu extends Menu {
         int keys = key == null ? 0 : exchange.keyCount(player, key);
         String rewardName = reward == null ? rewardId : reward.getName();
 
+        decorate();
         if (reward != null) {
             getInventory().setItem(REWARD_SLOT, displayCopy(reward.getPreviewItem(), Material.PAPER));
         }

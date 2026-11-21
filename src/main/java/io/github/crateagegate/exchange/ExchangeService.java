@@ -57,8 +57,12 @@ public final class ExchangeService {
     public record KeyCost(CrateKey key, int keysPerOpening) {
     }
 
-    /** A reward and its price for one player; an empty price means "not available in the exchange". */
-    public record Offer(Reward reward, OptionalInt cost) {
+    /**
+     * A reward and its price for one player; an empty price means "not available in the exchange".
+     *
+     * @param chance the player's chance in percent to win it with one opening; 0 when the crate cannot give it now
+     */
+    public record Offer(Reward reward, OptionalInt cost, double chance) {
     }
 
     private final CrateAgeGatePlugin plugin;
@@ -173,7 +177,7 @@ public final class ExchangeService {
             Double chance = chances.get(reward.getId());
             OptionalInt cost = keyCost.isEmpty() || chance == null ? OptionalInt.empty()
                 : ExchangeCost.keys(chance, settings.costMultiplier(), keyCost.get().keysPerOpening(), settings.maxCost());
-            result.add(new Offer(reward, cost));
+            result.add(new Offer(reward, cost, chance == null ? 0.0 : chance));
         }
         return result;
     }

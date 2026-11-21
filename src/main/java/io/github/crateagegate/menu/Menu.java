@@ -2,6 +2,7 @@
 // Copyright (C) 2026 CrateAgeGate contributors
 package io.github.crateagegate.menu;
 
+import io.github.crateagegate.core.MenuLayout;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -74,6 +75,34 @@ public abstract class Menu implements InventoryHolder {
             lore.addAll(lines);
             meta.lore(lore);
         });
+    }
+
+    /** Replaces the lore of an item. */
+    protected static void setLore(ItemStack item, List<Component> lines) {
+        item.editMeta(meta -> meta.lore(lines.isEmpty() ? null : lines));
+    }
+
+    /**
+     * Fills the whole menu with the glass look of {@link MenuLayout}. Call it first; icons set afterwards replace the
+     * glass in their slot.
+     */
+    protected void decorate() {
+        int size = inventory.getSize();
+        int rows = size / MenuLayout.COLUMNS;
+        for (int slot = 0; slot < size; slot++) {
+            Material material = switch (MenuLayout.fillerAt(slot, rows)) {
+                case AWNING_ORANGE -> Material.ORANGE_STAINED_GLASS_PANE;
+                case AWNING_WHITE -> Material.WHITE_STAINED_GLASS_PANE;
+                case FRAME -> Material.BROWN_STAINED_GLASS_PANE;
+                case BACKDROP -> Material.BLACK_STAINED_GLASS_PANE;
+            };
+            ItemStack pane = new ItemStack(material);
+            pane.editMeta(meta -> {
+                meta.displayName(Component.text(" "));
+                meta.setHideTooltip(true);
+            });
+            inventory.setItem(slot, pane);
+        }
     }
 
     protected static void setName(ItemStack item, Component name) {

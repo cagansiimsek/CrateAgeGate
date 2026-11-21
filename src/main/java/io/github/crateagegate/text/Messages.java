@@ -97,6 +97,18 @@ public final class Messages {
         return result;
     }
 
+    /** Lore lines written by the server owner (for example a crate description), formatted and not italic. */
+    public List<Component> formattedLines(List<String> texts) {
+        List<Component> result = new ArrayList<>();
+        if (texts != null) {
+            for (String line : texts) {
+                result.add(miniMessage.deserialize(line == null ? "" : line)
+                    .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+            }
+        }
+        return result;
+    }
+
     /** Sends a message; an empty text sends nothing, so a server owner can switch a line off. */
     public void send(CommandSender to, MessageKey key, TagResolver... resolvers) {
         if (key.isList()) {

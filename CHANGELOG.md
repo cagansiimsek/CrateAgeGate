@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0
+
+Key exchange menus fixed and restyled.
+
+- Fixed: `/keyexchange` showed every crate as a plain "Chest" (the base item). ExcellentCrates' crate item carries no
+  display name, so crates are now shown with the material of their item plus their own name, description and number of
+  rewards.
+- New look for the crate, reward and confirm menus: striped awning on the top row, frame and dark backdrop, a title icon
+  in the top row, buttons in the bottom row, 28 icons per page (was 45), colours and lore in the style of the AuMenus
+  menus. All texts are in `messages.yml`.
+- Reward icons now show the reward's chance in percent next to the key cost. New texts: `exchange.banner-name`,
+  `exchange.banner-lore`, `exchange.crate-name`; the placeholders `<rewards>` (crate lore) and `<chance>` (reward lore)
+  are new. Existing `messages.yml` files keep working; missing entries use the new defaults and are named in the log.
+- No change to `config.yml`, prices or the exchange rules.
+
 ## 0.1.0
 
 First version.

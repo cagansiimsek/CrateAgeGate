@@ -3,6 +3,7 @@
 package io.github.crateagegate.exchange;
 
 import io.github.crateagegate.CrateAgeGatePlugin;
+import io.github.crateagegate.core.MenuLayout;
 import io.github.crateagegate.core.PageLayout;
 import io.github.crateagegate.menu.Menu;
 import io.github.crateagegate.text.MessageKey;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -19,10 +21,7 @@ import su.nightexpress.excellentcrates.crate.impl.Crate;
 /** Exchange menu 1: the crates. */
 public final class CratesMenu extends Menu {
 
-    static final int SIZE = 54;
-    static final int PAGE_SIZE = 45;
-    static final int PREVIOUS_SLOT = 45;
-    static final int NEXT_SLOT = 53;
+    static final int SIZE = MenuLayout.BIG_SIZE;
 
     private final CrateAgeGatePlugin plugin;
     private final int page;
@@ -36,40 +35,67 @@ public final class CratesMenu extends Menu {
         Messages m = plugin.messages();
         ExchangeService exchange = plugin.exchange();
         List<Crate> crates = exchange.crates();
-        PageLayout layout = new PageLayout(crates.size(), PAGE_SIZE);
+        List<Integer> slots = MenuLayout.contentSlots(MenuLayout.BIG_ROWS);
+        PageLayout layout = new PageLayout(crates.size(), slots.size());
         this.page = layout.clamp(requestedPage);
         this.hasPrevious = layout.hasPrevious(page);
         this.hasNext = layout.hasNext(page);
 
-        int slot = 0;
+        decorate();
+        ItemStack banner = button(Material.BELL, m.itemText(MessageKey.EXCHANGE_BANNER_NAME),
+            m.itemLines(MessageKey.EXCHANGE_BANNER_LORE));
+        banner.editMeta(meta -> meta.setEnchantmentGlintOverride(true));
+        getInventory().setItem(MenuLayout.BANNER_SLOT, banner);
+
+        int index = 0;
         for (Crate crate : crates.subList(layout.from(page), layout.to(page))) {
-            ItemStack icon = displayCopy(crate.getItemStack(), Material.CHEST);
+            int slot = slots.get(index++);
             ExchangeService.Availability availability = exchange.availability(player, crate);
             boolean available = availability == ExchangeService.Availability.AVAILABLE;
-            appendLore(icon, m.itemLines(switch (availability) {
+            List<Component> status = m.itemLines(switch (availability) {
                 case AVAILABLE -> MessageKey.EXCHANGE_CRATE_LORE;
                 case COOLDOWN -> MessageKey.EXCHANGE_CRATE_COOLDOWN_LORE;
                 default -> MessageKey.EXCHANGE_CRATE_UNAVAILABLE_LORE;
-            }));
-            getInventory().setItem(slot, icon);
+            }, Messages.text("rewards", crate.getRewards().size()));
+            getInventory().setItem(slot, crateIcon(m, crate, status));
             if (available) {
                 crateBySlot.put(slot, crate.getId());
             }
-            slot++;
         }
         if (hasPrevious) {
-            getInventory().setItem(PREVIOUS_SLOT, button(Material.ARROW, m.itemText(MessageKey.EXCHANGE_PREVIOUS_NAME), new ArrayList<>()));
+            getInventory().setItem(MenuLayout.PREVIOUS_SLOT,
+                button(Material.ARROW, m.itemText(MessageKey.EXCHANGE_PREVIOUS_NAME), new ArrayList<>()));
         }
         if (hasNext) {
-            getInventory().setItem(NEXT_SLOT, button(Material.ARROW, m.itemText(MessageKey.EXCHANGE_NEXT_NAME), new ArrayList<>()));
+            getInventory().setItem(MenuLayout.NEXT_SLOT,
+                button(Material.ARROW, m.itemText(MessageKey.EXCHANGE_NEXT_NAME), new ArrayList<>()));
         }
+    }
+
+    /**
+     * The icon of a crate: the material of its item, its own name and description, then the given lines.
+     *
+     * <p>The name is set here on purpose. ExcellentCrates' {@code Crate.getItemStack()} is the physical crate item and
+     * carries no display name (the name lives only in {@code Crate.getName()}), so using it as it is showed every crate
+     * as a plain "Chest".
+     */
+    static ItemStack crateIcon(Messages m, Crate crate, List<Component> lines) {
+        ItemStack icon = displayCopy(crate.getItemStack(), Material.CHEST);
+        setName(icon, m.itemText(MessageKey.EXCHANGE_CRATE_NAME, Messages.formatted("crate", crate.getName())));
+        List<Component> lore = new ArrayList<>(m.formattedLines(crate.getDescription()));
+        if (!lore.isEmpty() && !lines.isEmpty()) {
+            lore.add(Component.empty());
+        }
+        lore.addAll(lines);
+        setLore(icon, lore);
+        return icon;
     }
 
     @Override
     public void click(Player player, int slot) {
-        if (slot == PREVIOUS_SLOT && hasPrevious) {
+        if (slot == MenuLayout.PREVIOUS_SLOT && hasPrevious) {
             plugin.openLater(player, () -> new CratesMenu(plugin, player, page - 1));
-        } else if (slot == NEXT_SLOT && hasNext) {
+        } else if (slot == MenuLayout.NEXT_SLOT && hasNext) {
             plugin.openLater(player, () -> new CratesMenu(plugin, player, page + 1));
         } else if (crateBySlot.containsKey(slot)) {
             String crateId = crateBySlot.get(slot);
