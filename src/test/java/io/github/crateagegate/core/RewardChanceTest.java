@@ -25,6 +25,38 @@ class RewardChanceTest {
     }
 
     @Test
+    void rarityPercentagesGiveEveryRewardItsRarityChance() {
+        // common 70, rare 25, mythic 5 -> prices 2, 4 and 20 keys with the rarity pricing.
+        Map<String, Double> chances = RewardChance.rarityPercentages(List.of(
+            new Candidate("c1", "common", 4, 70, true),
+            new Candidate("c2", "common", 6, 70, true),
+            new Candidate("r1", "rare", 10, 25, true),
+            new Candidate("r2", "rare", 1, 25, true),
+            new Candidate("m1", "mythic", 10, 5, true),
+            new Candidate("gone", "mythic", 10, 5, false)));
+        assertEquals(70.0, chances.get("c1"), DELTA);
+        assertEquals(70.0, chances.get("c2"), DELTA);
+        assertEquals(25.0, chances.get("r1"), DELTA);
+        assertEquals(25.0, chances.get("r2"), DELTA);
+        assertEquals(5.0, chances.get("m1"), DELTA);
+        assertFalse(chances.containsKey("gone"));
+        assertEquals(2, ExchangeCost.keys(chances.get("c1"), 1.0, 1, 0).getAsInt());
+        assertEquals(4, ExchangeCost.keys(chances.get("r2"), 1.0, 1, 0).getAsInt());
+        assertEquals(20, ExchangeCost.keys(chances.get("m1"), 1.0, 1, 0).getAsInt());
+    }
+
+    @Test
+    void rarityPercentagesSkipRaritiesWithNothingLeftToWin() {
+        // The only mythic reward is owned already: common and rare share the whole chance.
+        Map<String, Double> chances = RewardChance.rarityPercentages(List.of(
+            new Candidate("c1", "common", 1, 70, true),
+            new Candidate("r1", "rare", 1, 25, true),
+            new Candidate("m1", "mythic", 1, 5, false)));
+        assertEquals(100.0 * 70 / 95, chances.get("c1"), DELTA);
+        assertEquals(100.0 * 25 / 95, chances.get("r1"), DELTA);
+    }
+
+    @Test
     void rarityWeightsSplitTheChanceFirst() {
         // common 70, rare 25, mythic 5 -> the single mythic reward has 5%, so it costs 20 keys.
         Map<String, Double> chances = RewardChance.percentages(List.of(

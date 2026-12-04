@@ -56,6 +56,7 @@ answer.
 |---|---|---|
 | `gate.enabled` | `true` | `false`: the plugin leaves crate openings alone. |
 | `exchange.who` | `minors` | `minors`: only players who answered "under 18" may use the exchange. `everyone`: all players with the permission. |
+| `exchange.pricing` | `chance` | `chance`: a reward's price comes from its own chance. `rarity`: from its rarity's chance, so every reward of a rarity costs the same (see below). |
 | `exchange.cost-multiplier` | `1.0` | Multiplies every price (see below). Greater than 0. |
 | `exchange.max-cost` | `0` | Highest price in keys; dearer rewards are shown as not available. `0` = no maximum. |
 | `exchange.excluded-crates` | `[]` | Crate ids left out of the exchange. |
@@ -115,10 +116,15 @@ chance in % = 100 × (rarity weight / sum of those rarity weights)
 
 Rewards left out of the exchange in `config.yml` still count in these sums, because the crate still rolls them.
 
+With `pricing: rarity` the chance in the formula is the chance of rolling the reward's rarity (its weight over the sum
+of the weights of the rarities that still have a reward the player can win), so every reward of one rarity has the same
+price. The reward icons still show each reward's own chance.
+
 **Example.** A crate costs 1 key per opening and has the rarities common (weight 70), rare (25) and mythic (5). The
 mythic rarity holds a single reward. Its chance is 5 %, so with `cost-multiplier: 1.0` it costs 100 / 5 = **20 keys**;
 with `1.5` it costs 30 keys. If the crate cost 2 keys per opening, it would cost 40 keys. A reward with a 3 % chance
-costs 100 / 3 = 33.3, rounded up to **34 keys**.
+costs 100 / 3 = 33.3, rounded up to **34 keys**. With `pricing: rarity` every common reward costs 100 / 70 → **2 keys**,
+every rare reward 100 / 25 = **4 keys** and every mythic reward **20 keys**.
 
 ## API for other plugins
 

@@ -18,12 +18,13 @@ import java.util.Set;
  *
  * @param gateEnabled     {@code gate.enabled}
  * @param who             {@code exchange.who}
+ * @param pricing         {@code exchange.pricing}
  * @param costMultiplier  {@code exchange.cost-multiplier}
  * @param maxCost         {@code exchange.max-cost} (0 = no maximum)
  * @param excludedCrates  {@code exchange.excluded-crates}, lower case crate ids
  * @param excludedRewards {@code exchange.excluded-rewards}, lower case {@code crate:reward} pairs
  */
-public record Settings(boolean gateEnabled, Who who, double costMultiplier, int maxCost,
+public record Settings(boolean gateEnabled, Who who, Pricing pricing, double costMultiplier, int maxCost,
                        Set<String> excludedCrates, Set<String> excludedRewards) {
 
     public static final String FILE = "config.yml";
@@ -40,13 +41,21 @@ public record Settings(boolean gateEnabled, Who who, double costMultiplier, int 
         }
     }
 
+    /** How a reward's key price is worked out. */
+    public enum Pricing {
+        /** From the reward's own chance: a 1% reward costs 100 keys at multiplier 1. */
+        CHANCE,
+        /** From the chance of its rarity: every reward of a rarity rolled 25% of the time costs 4 keys at multiplier 1. */
+        RARITY
+    }
+
     public Settings {
         excludedCrates = Collections.unmodifiableSet(new LinkedHashSet<>(excludedCrates));
         excludedRewards = Collections.unmodifiableSet(new LinkedHashSet<>(excludedRewards));
     }
 
     public static Settings defaults() {
-        return new Settings(true, Who.MINORS, 1.0, 0, Set.of(), Set.of());
+        return new Settings(true, Who.MINORS, Pricing.CHANCE, 1.0, 0, Set.of(), Set.of());
     }
 
     public boolean isCrateExcluded(String crateId) {
@@ -68,11 +77,12 @@ public record Settings(boolean gateEnabled, Who who, double costMultiplier, int 
         Settings d = defaults();
         boolean gateEnabled = readBoolean(values, "gate.enabled", d.gateEnabled(), problems);
         Who who = readWho(values, d.who(), problems);
+        Pricing pricing = readPricing(values, d.pricing(), problems);
         double multiplier = readMultiplier(values, d.costMultiplier(), problems);
         int maxCost = readMaxCost(values, d.maxCost(), problems);
         Set<String> crates = readIds(values, "exchange.excluded-crates", false, problems);
         Set<String> rewards = readIds(values, "exchange.excluded-rewards", true, problems);
-        return new Settings(gateEnabled, who, multiplier, maxCost, crates, rewards);
+        return new Settings(gateEnabled, who, pricing, multiplier, maxCost, crates, rewards);
     }
 
     private static boolean readBoolean(Map<String, ?> values, String key, boolean fallback, List<String> problems) {
@@ -99,6 +109,23 @@ public record Settings(boolean gateEnabled, Who who, double costMultiplier, int 
             case "everyone" -> Who.EVERYONE;
             default -> {
                 problems.add(problem(key, raw, "expected minors or everyone"));
+                yield fallback;
+            }
+        };
+    }
+
+    private static Pricing readPricing(Map<String, ?> values, Pricing fallback, List<String> problems) {
+        String key = "exchange.pricing";
+        Object raw = values.get(key);
+        if (raw == null) {
+            return fallback;
+        }
+        String text = String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
+        return switch (text) {
+            case "chance" -> Pricing.CHANCE;
+            case "rarity" -> Pricing.RARITY;
+            default -> {
+                problems.add(problem(key, raw, "expected chance or rarity"));
                 yield fallback;
             }
         };

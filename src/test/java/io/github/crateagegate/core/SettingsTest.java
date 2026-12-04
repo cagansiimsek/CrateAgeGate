@@ -43,6 +43,7 @@ class SettingsTest {
         Map<String, Object> values = new HashMap<>();
         values.put("gate.enabled", false);
         values.put("exchange.who", "Everyone");
+        values.put("exchange.pricing", "Rarity");
         values.put("exchange.cost-multiplier", 1.5);
         values.put("exchange.max-cost", 200);
         values.put("exchange.excluded-crates", List.of("Legendary_Crate"));
@@ -52,6 +53,7 @@ class SettingsTest {
         assertTrue(problems.isEmpty());
         assertFalse(settings.gateEnabled());
         assertEquals(Settings.Who.EVERYONE, settings.who());
+        assertEquals(Settings.Pricing.RARITY, settings.pricing());
         assertEquals(1.5, settings.costMultiplier());
         assertEquals(200, settings.maxCost());
         assertTrue(settings.isCrateExcluded("legendary_crate"));
@@ -72,6 +74,7 @@ class SettingsTest {
         Map<String, Object> values = new HashMap<>();
         values.put("gate.enabled", "yes please");
         values.put("exchange.who", "adults");
+        values.put("exchange.pricing", "value");
         values.put("exchange.cost-multiplier", -2.0);
         values.put("exchange.max-cost", 2.5);
         values.put("exchange.excluded-crates", "legendary_crate");
@@ -81,12 +84,15 @@ class SettingsTest {
 
         assertEquals(Settings.defaults().gateEnabled(), settings.gateEnabled());
         assertEquals(Settings.defaults().who(), settings.who());
+        assertEquals(Settings.defaults().pricing(), settings.pricing());
         assertEquals(Settings.defaults().costMultiplier(), settings.costMultiplier());
         assertEquals(Settings.defaults().maxCost(), settings.maxCost());
         assertEquals(Set.of(), settings.excludedCrates());
         assertEquals(Set.of("ok_crate:ok_reward"), settings.excludedRewards());
 
-        assertEquals(7, problems.size(), problems.toString());
+        assertEquals(8, problems.size(), problems.toString());
+        assertTrue(problems.contains("config.yml: exchange.pricing = 'value' is not valid (expected chance or rarity); "
+            + "the default is used."), problems.toString());
         assertTrue(problems.contains("config.yml: gate.enabled = 'yes please' is not valid (expected true or false); "
             + "the default is used."), problems.toString());
         assertTrue(problems.stream().anyMatch(p -> p.contains("exchange.who = 'adults'")));

@@ -38,6 +38,21 @@ public final class RewardChance {
      * @return reward id to chance in percent, for every winnable reward with a chance above 0, in input order
      */
     public static Map<String, Double> percentages(List<Candidate> candidates) {
+        return compute(candidates, false);
+    }
+
+    /**
+     * The chance in percent of rolling each reward's rarity with one opening (the rarity's weight over the weights of
+     * the rarities that still have a winnable reward), for the same rewards {@link #percentages} returns. Used by the
+     * {@code rarity} pricing: every reward of a rarity has the same price.
+     *
+     * @return reward id to rarity chance in percent, in input order
+     */
+    public static Map<String, Double> rarityPercentages(List<Candidate> candidates) {
+        return compute(candidates, true);
+    }
+
+    private static Map<String, Double> compute(List<Candidate> candidates, boolean rarityOnly) {
         Map<String, Double> rarityWeights = new HashMap<>();
         Map<String, Double> rewardWeightPerRarity = new HashMap<>();
         for (Candidate candidate : candidates) {
@@ -61,7 +76,7 @@ public final class RewardChance {
             double rewardShare = candidate.rewardWeight() / rewardWeightPerRarity.get(candidate.rarityId());
             double percent = 100.0 * rarityShare * rewardShare;
             if (percent > 0 && Double.isFinite(percent)) {
-                result.put(candidate.rewardId(), percent);
+                result.put(candidate.rewardId(), rarityOnly ? 100.0 * rarityShare : percent);
             }
         }
         return result;

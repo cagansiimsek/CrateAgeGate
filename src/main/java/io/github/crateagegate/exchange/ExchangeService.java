@@ -168,28 +168,38 @@ public final class ExchangeService {
     public List<Offer> offers(Player player, Crate crate) {
         Settings settings = plugin.settings();
         Optional<KeyCost> keyCost = availability(player, crate) == Availability.AVAILABLE ? keyCost(crate) : Optional.empty();
-        Map<String, Double> chances = chances(player, crate);
+        List<RewardChance.Candidate> candidates = candidates(player, crate);
+        Map<String, Double> chances = RewardChance.percentages(candidates);
+        Map<String, Double> priceChances = priceChances(settings, candidates);
         List<Offer> result = new ArrayList<>();
         for (Reward reward : crate.getRewards()) {
             if (settings.isRewardExcluded(crate.getId(), reward.getId())) {
                 continue;
             }
             Double chance = chances.get(reward.getId());
-            OptionalInt cost = keyCost.isEmpty() || chance == null ? OptionalInt.empty()
-                : ExchangeCost.keys(chance, settings.costMultiplier(), keyCost.get().keysPerOpening(), settings.maxCost());
+            Double priceChance = priceChances.get(reward.getId());
+            OptionalInt cost = keyCost.isEmpty() || priceChance == null ? OptionalInt.empty()
+                : ExchangeCost.keys(priceChance, settings.costMultiplier(), keyCost.get().keysPerOpening(), settings.maxCost());
             result.add(new Offer(reward, cost, chance == null ? 0.0 : chance));
         }
         return result;
     }
 
-    /** The player's real chance per reward; excluded rewards still count, because the crate still rolls them. */
-    private static Map<String, Double> chances(Player player, Crate crate) {
+    /** The chance a price is worked out from: the reward's own chance, or its rarity's chance (exchange.pricing). */
+    private static Map<String, Double> priceChances(Settings settings, List<RewardChance.Candidate> candidates) {
+        return settings.pricing() == Settings.Pricing.RARITY
+            ? RewardChance.rarityPercentages(candidates)
+            : RewardChance.percentages(candidates);
+    }
+
+    /** The crate's rewards for this player; excluded rewards still count, because the crate still rolls them. */
+    private static List<RewardChance.Candidate> candidates(Player player, Crate crate) {
         List<RewardChance.Candidate> candidates = new ArrayList<>();
         for (Reward reward : crate.getRewards()) {
             candidates.add(new RewardChance.Candidate(reward.getId(), reward.getRarity().getId(), reward.getWeight(),
                 reward.getRarity().getWeight(), reward.canWin(player)));
         }
-        return RewardChance.percentages(candidates);
+        return candidates;
     }
 
     public int keyCount(Player player, CrateKey key) {
@@ -229,7 +239,7 @@ public final class ExchangeService {
             return;
         }
         Settings settings = plugin.settings();
-        Double chance = chances(player, crate).get(reward.getId());
+        Double chance = priceChances(settings, candidates(player, crate)).get(reward.getId());
         OptionalInt cost = chance == null ? OptionalInt.empty()
             : ExchangeCost.keys(chance, settings.costMultiplier(), keyCost.keysPerOpening(), settings.maxCost());
         if (cost.isEmpty() || cost.getAsInt() != shownCost) {

@@ -16,9 +16,16 @@ exchange:
   #   everyone - every player, whatever their answer
   who: minors
 
+  # How a reward's price is worked out:
+  #   chance - from the reward's own chance (below). A rare reward is expensive, whatever it is worth.
+  #   rarity - from the chance of the reward's rarity: every reward of a rarity has the same price. With rarities
+  #            common 70, rare 25, mythic 5 that is 2, 4 and 20 keys at a multiplier of 1.0.
+  pricing: chance
+
   # Price of a reward in keys of its crate:
   #   cost = round up (cost-multiplier x keys per opening x 100 / chance in percent), at least 1
-  # The chance is the real chance this player has to win the reward with one opening. Keys per opening is what one
+  # The chance is the real chance this player has to win the reward with one opening (with pricing: rarity, the chance
+  # of rolling the reward's rarity, counting only rarities that still have a reward this player can win). Keys per opening is what one
   # opening of the crate costs (the cheapest cost option when there are several).
   # Example: a reward with a 5% chance in a 1-key crate costs 20 keys at 1.0 and 30 keys at 1.5.
   # Crates with an opening cooldown, crates that cost anything other than one kind of key, and crates whose opening

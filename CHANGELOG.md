@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+Rarity pricing for the key exchange.
+
+- New setting `exchange.pricing`: `chance` (default, unchanged prices) or `rarity`. With `rarity` a reward costs
+  what it takes on average to roll its rarity, so every reward of one rarity has the same price (with rarities 70 / 25 / 5
+  at a multiplier of 1.0: 2, 4 and 20 keys). `cost-multiplier` and `max-cost` apply as before.
+- Existing `config.yml` files keep working; a missing `pricing` means `chance`.
+
 ## 0.2.0
 
 Key exchange menus fixed and restyled.
