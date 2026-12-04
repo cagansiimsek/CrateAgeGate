@@ -17,6 +17,7 @@ import java.util.Set;
  * and value.
  *
  * @param gateEnabled     {@code gate.enabled}
+ * @param questionDelay   {@code gate.question-delay-ticks}, ticks between a stopped opening and the age question (1 to 200)
  * @param who             {@code exchange.who}
  * @param pricing         {@code exchange.pricing}
  * @param costMultiplier  {@code exchange.cost-multiplier}
@@ -24,7 +25,7 @@ import java.util.Set;
  * @param excludedCrates  {@code exchange.excluded-crates}, lower case crate ids
  * @param excludedRewards {@code exchange.excluded-rewards}, lower case {@code crate:reward} pairs
  */
-public record Settings(boolean gateEnabled, Who who, Pricing pricing, double costMultiplier, int maxCost,
+public record Settings(boolean gateEnabled, int questionDelay, Who who, Pricing pricing, double costMultiplier, int maxCost,
                        Set<String> excludedCrates, Set<String> excludedRewards) {
 
     public static final String FILE = "config.yml";
@@ -55,7 +56,7 @@ public record Settings(boolean gateEnabled, Who who, Pricing pricing, double cos
     }
 
     public static Settings defaults() {
-        return new Settings(true, Who.MINORS, Pricing.CHANCE, 1.0, 0, Set.of(), Set.of());
+        return new Settings(true, 10, Who.MINORS, Pricing.CHANCE, 1.0, 0, Set.of(), Set.of());
     }
 
     public boolean isCrateExcluded(String crateId) {
@@ -76,13 +77,14 @@ public record Settings(boolean gateEnabled, Who who, Pricing pricing, double cos
     public static Settings parse(Map<String, ?> values, List<String> problems) {
         Settings d = defaults();
         boolean gateEnabled = readBoolean(values, "gate.enabled", d.gateEnabled(), problems);
+        int questionDelay = readDelay(values, d.questionDelay(), problems);
         Who who = readWho(values, d.who(), problems);
         Pricing pricing = readPricing(values, d.pricing(), problems);
         double multiplier = readMultiplier(values, d.costMultiplier(), problems);
         int maxCost = readMaxCost(values, d.maxCost(), problems);
         Set<String> crates = readIds(values, "exchange.excluded-crates", false, problems);
         Set<String> rewards = readIds(values, "exchange.excluded-rewards", true, problems);
-        return new Settings(gateEnabled, who, pricing, multiplier, maxCost, crates, rewards);
+        return new Settings(gateEnabled, questionDelay, who, pricing, multiplier, maxCost, crates, rewards);
     }
 
     private static boolean readBoolean(Map<String, ?> values, String key, boolean fallback, List<String> problems) {
@@ -94,6 +96,20 @@ public record Settings(boolean gateEnabled, Who who, Pricing pricing, double cos
             return b;
         }
         problems.add(problem(key, raw, "expected true or false"));
+        return fallback;
+    }
+
+    private static int readDelay(Map<String, ?> values, int fallback, List<String> problems) {
+        String key = "gate.question-delay-ticks";
+        Object raw = values.get(key);
+        if (raw == null) {
+            return fallback;
+        }
+        if ((raw instanceof Integer || raw instanceof Long || raw instanceof Short) && ((Number) raw).longValue() >= 1
+            && ((Number) raw).longValue() <= 200) {
+            return ((Number) raw).intValue();
+        }
+        problems.add(problem(key, raw, "expected a whole number from 1 to 200"));
         return fallback;
     }
 

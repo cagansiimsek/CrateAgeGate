@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1
+
+Bedrock players could get stuck: the crate pushed them back and the age question menu, opened one tick later, never
+appeared on their screen (Geyser), so they could never answer.
+
+- The question menu now opens a few ticks after the stopped opening: new setting `gate.question-delay-ticks`
+  (default 10, half a second; 1 to 200).
+- A chat line with a clickable link is shown at the same time, and the new command `/agequestion` (permission
+  `crateagegate.question`, everyone by default) opens the question for a player who has not answered.
+- New text `gate.question-link` in `messages.yml`. Existing files keep working; missing entries use the defaults.
+
 ## 0.3.0
 
 Rarity pricing for the key exchange.

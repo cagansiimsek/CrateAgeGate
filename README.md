@@ -30,6 +30,7 @@ The plugin applies to all crates. It makes no network calls, has no telemetry an
 | Command | Permission | What it does |
 |---|---|---|
 | `/keyexchange` | `crateagegate.exchange` | Opens the key exchange. |
+| `/agequestion` | `crateagegate.question` | Opens the age question for a player who has not answered (the crate also shows a link to it). |
 | `/crateagegate info <player>` | `crateagegate.admin` | Shows the stored answer, when it was stored and by whom. |
 | `/crateagegate set <player> adult\|minor` | `crateagegate.admin` | Changes the stored answer. |
 | `/crateagegate reset <player>` | `crateagegate.admin` | Removes the answer; the player is asked again at their next crate opening. |
@@ -45,6 +46,7 @@ answer.
 | Permission | Default | Meaning |
 |---|---|---|
 | `crateagegate.exchange` | everyone | May use `/keyexchange` (see `exchange.who`). |
+| `crateagegate.question` | everyone | May use `/agequestion`. |
 | `crateagegate.admin` | operators | May use `/crateagegate`. |
 | `crateagegate.bypass` | nobody | Is never asked; crates open normally. |
 
@@ -55,6 +57,7 @@ answer.
 | Key | Default | Meaning |
 |---|---|---|
 | `gate.enabled` | `true` | `false`: the plugin leaves crate openings alone. |
+| `gate.question-delay-ticks` | `10` | Ticks between a stopped opening and the question menu (1 to 200), so players who are still being pushed back (Bedrock) see it. |
 | `exchange.who` | `minors` | `minors`: only players who answered "under 18" may use the exchange. `everyone`: all players with the permission. |
 | `exchange.pricing` | `chance` | `chance`: a reward's price comes from its own chance. `rarity`: from its rarity's chance, so every reward of a rarity costs the same (see below). |
 | `exchange.cost-multiplier` | `1.0` | Multiplies every price (see below). Greater than 0. |

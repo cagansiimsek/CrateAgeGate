@@ -10,6 +10,10 @@ commands:
     description: Staff commands for stored age answers.
     usage: /crateagegate <info|set|reset|reload>
     permission: crateagegate.admin
+  agequestion:
+    description: Opens the one-time age question for crates.
+    usage: /agequestion
+    permission: crateagegate.question
   keyexchange:
     description: Trade crate keys for a reward of your choice.
     usage: /keyexchange
@@ -19,6 +23,9 @@ permissions:
   crateagegate.bypass:
     description: Never asked the age question; crates open normally.
     default: false
+  crateagegate.question:
+    description: Use /agequestion to open the age question.
+    default: true
   crateagegate.admin:
     description: Use /crateagegate (info, set, reset, reload).
     default: op

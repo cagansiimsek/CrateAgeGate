@@ -59,6 +59,7 @@ public final class CrateAgeGatePlugin extends JavaPlugin {
         adminCommand.setExecutor(admin);
         adminCommand.setTabCompleter(admin);
         Objects.requireNonNull(getCommand("keyexchange")).setExecutor(new ExchangeCommand(this));
+        Objects.requireNonNull(getCommand("agequestion")).setExecutor(new io.github.crateagegate.command.QuestionCommand(this));
 
         api = new CrateAgeGateApi() {
             @Override

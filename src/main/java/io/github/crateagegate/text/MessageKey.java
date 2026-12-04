@@ -15,6 +15,7 @@ public enum MessageKey {
     GATE_ANSWERED_MINOR("gate.answered-minor"),
     GATE_SAVE_FAILED("gate.save-failed"),
     GATE_ALREADY_ANSWERED("gate.already-answered"),
+    GATE_QUESTION_LINK("gate.question-link"),
 
     QUESTION_TITLE("question.title"),
     QUESTION_INFO_NAME("question.info-name"),

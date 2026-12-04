@@ -10,6 +10,11 @@ gate:
   # Crate previews are never blocked. Players with the permission crateagegate.bypass are never asked.
   enabled: true
 
+  # Ticks (20 = 1 second) between a stopped crate opening and the age question menu. The crate pushes the player back
+  # first; Bedrock players (Geyser) may not see a menu that opens while they are still moving. Whole number, 1 to 200.
+  # The chat also shows a clickable line that opens the question (/agequestion), in case the menu does not appear.
+  question-delay-ticks: 10
+
 exchange:
   # Who may use /keyexchange (they also need the permission crateagegate.exchange, given to everyone by default):
   #   minors   - only players whose stored answer is "under 18"

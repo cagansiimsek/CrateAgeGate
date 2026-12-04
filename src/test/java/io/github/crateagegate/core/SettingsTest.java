@@ -111,6 +111,18 @@ class SettingsTest {
     }
 
     @Test
+    void questionDelayIsReadAndChecked() {
+        List<String> problems = new ArrayList<>();
+        assertEquals(10, Settings.defaults().questionDelay());
+        assertEquals(40, Settings.parse(Map.of("gate.question-delay-ticks", 40), problems).questionDelay());
+        assertTrue(problems.isEmpty());
+        assertEquals(10, Settings.parse(Map.of("gate.question-delay-ticks", 0), problems).questionDelay());
+        assertEquals(10, Settings.parse(Map.of("gate.question-delay-ticks", 201), problems).questionDelay());
+        assertEquals(10, Settings.parse(Map.of("gate.question-delay-ticks", "soon"), problems).questionDelay());
+        assertEquals(3, problems.size());
+    }
+
+    @Test
     void whoDecidesExchangeAccess() {
         assertTrue(Settings.Who.MINORS.allows(Optional.of(AgeStatus.MINOR)));
         assertFalse(Settings.Who.MINORS.allows(Optional.of(AgeStatus.ADULT)));

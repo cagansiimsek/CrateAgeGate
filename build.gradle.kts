@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "io.github.crateagegate"
-version = "0.3.0"
+version = "0.3.1"
 
 dependencies {
     // Provided by the server at runtime; never bundled into the jar.

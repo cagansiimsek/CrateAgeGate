@@ -61,8 +61,10 @@ public final class GateListener implements Listener {
             plugin.messages().send(player, MessageKey.GATE_MINOR);
             return;
         }
-        // The event can fire inside a click in an ExcellentCrates menu: open ours one tick later.
-        plugin.getServer().getScheduler().runTask(plugin, () -> openQuestion(player));
+        // The event can fire inside a click in an ExcellentCrates menu, and the crate pushes the player back right after:
+        // open the menu a few ticks later (Bedrock players may not see a menu opened while they move) and offer a link.
+        plugin.messages().send(player, MessageKey.GATE_QUESTION_LINK);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> openQuestion(player), plugin.settings().questionDelay());
     }
 
     /** Opens the question menu unless the player already answered or is offline. */

@@ -17,6 +17,8 @@ gate:
   answered-minor: "<prefix><gray>Thank you, your answer is saved. Crates stay closed for you; use <white>/keyexchange</white> to trade keys for a reward of your choice."
   save-failed: "<prefix><red>Your answer could not be saved. Please try again later."
   already-answered: "<prefix><gray>You have already answered. Only staff can change your answer."
+  # Shown when a crate asks the age question; clicking it runs /agequestion (for players whose menu did not open).
+  question-link: "<prefix><gray>Please answer one question before you open crates. <click:run_command:/agequestion><gold><u>Click here</u></gold></click> or type <white>/agequestion</white> if no menu opened."
 
 # The menu shown the first time a player opens a crate.
 question:
