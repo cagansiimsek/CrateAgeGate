@@ -20,21 +20,25 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
+import io.github.crateagegate.crates.Crates;
 import org.bukkit.entity.Player;
-import su.nightexpress.excellentcrates.CratesAPI;
-import su.nightexpress.excellentcrates.api.cost.CostEntry;
-import su.nightexpress.excellentcrates.api.crate.Reward;
-import su.nightexpress.excellentcrates.api.opening.OpeningProvider;
-import su.nightexpress.excellentcrates.crate.cost.Cost;
-import su.nightexpress.excellentcrates.crate.cost.entry.impl.KeyCostEntry;
-import su.nightexpress.excellentcrates.crate.impl.Crate;
-import su.nightexpress.excellentcrates.key.CrateKey;
-import su.nightexpress.excellentcrates.key.KeyManager;
-import su.nightexpress.excellentcrates.opening.selectable.SelectableProvider;
+import su.nightexpress.engine.id.Identifier;
+import su.nightexpress.excellentcrates.api.crate.Crate;
+import su.nightexpress.excellentcrates.api.crate.component.CrateComponentKeys;
+import su.nightexpress.excellentcrates.api.crate.cooldown.component.CrateCooldownComponent;
+import su.nightexpress.excellentcrates.api.key.CrateKey;
+import su.nightexpress.excellentcrates.api.key.balance.KeyBalanceAPI;
+import su.nightexpress.excellentcrates.api.key.crate.KeyRequirementComponent;
+import su.nightexpress.excellentcrates.api.key.crate.KeyRequirementEntry;
+import su.nightexpress.excellentcrates.api.rarity.reward.RarityComponent;
+import su.nightexpress.excellentcrates.api.reward.Reward;
+import su.nightexpress.excellentcrates.api.reward.RewardsAPI;
+import su.nightexpress.excellentcrates.api.reward.component.RewardComponentKeys;
+import su.nightexpress.excellentcrates.api.reward.selectable.SelectableRewardsComponent;
 
 /**
  * The key exchange: pick a reward of a crate and pay keys of that crate. Everything here runs on the main thread and
- * talks to ExcellentCrates through its public classes only.
+ * talks to ExcellentCrates 7 through its public API only.
  */
 public final class ExchangeService {
 
@@ -48,9 +52,7 @@ public final class ExchangeService {
         /** The crate's opening lets the player pick rewards instead of rolling them. */
         SELECTABLE,
         /** The crate is not paid with exactly one kind of key only. */
-        NO_KEY_COST,
-        /** The player may not open this crate. */
-        NO_PERMISSION
+        NO_KEY_COST
     }
 
     /** The key a crate is paid with and how many keys one opening costs. */
@@ -72,9 +74,9 @@ public final class ExchangeService {
         this.plugin = plugin;
     }
 
-    /** True when ExcellentCrates finished loading its crates and the reward win-limit data. */
+    /** True when ExcellentCrates is enabled with its keys and rewards modules. */
     public boolean cratesReady() {
-        return CratesAPI.isLoaded() && CratesAPI.plugin().getDataManager().isDataLoaded();
+        return Crates.keys().isPresent() && Crates.rewards().isPresent();
     }
 
     /** Whether the player may use the exchange now; sends the reason when not. */
@@ -104,64 +106,62 @@ public final class ExchangeService {
     public List<Crate> crates() {
         Settings settings = plugin.settings();
         List<Crate> result = new ArrayList<>();
-        for (Crate crate : CratesAPI.getCrateManager().getCrates()) {
-            if (!settings.isCrateExcluded(crate.getId())) {
+        for (Crate crate : Crates.api().map(api -> api.getCratesAPI().registry().values()).orElse(Set.of())) {
+            if (!settings.isCrateExcluded(crate.idString())) {
                 result.add(crate);
             }
         }
-        result.sort(Comparator.comparing(Crate::getId));
+        result.sort(Comparator.comparing(Crate::idString));
         return result;
     }
 
     public Optional<Crate> crate(String crateId) {
-        Crate crate = CratesAPI.getCrateManager().getCrateById(crateId);
-        if (crate == null || plugin.settings().isCrateExcluded(crate.getId())) {
+        Optional<Identifier> id = Crates.id(crateId);
+        if (id.isEmpty() || plugin.settings().isCrateExcluded(crateId)) {
             return Optional.empty();
         }
-        return Optional.of(crate);
+        return Crates.api().map(api -> api.getCratesAPI().registry().get(id.get()));
     }
 
-    /** The key and keys per opening of a crate, by the rules of {@link CrateKeyCost}. */
+    /** A reward of a crate by its id, or empty. */
+    public Optional<Reward> reward(Crate crate, String rewardId) {
+        Optional<Identifier> id = Crates.id(rewardId);
+        return id.isEmpty() ? Optional.empty() : Crates.rewards().map(api -> api.getReward(crate.id(), id.get()));
+    }
+
+    /**
+     * The key and keys per opening of a crate, by the rules of {@link CrateKeyCost}. ExcellentCrates 7 lets the player
+     * pay with any one of the crate's key entries, so each entry is one cost option.
+     */
     public Optional<KeyCost> keyCost(Crate crate) {
+        KeyRequirementComponent requirement = Crates.keyRequirement(crate);
         List<CrateKeyCost.Option> options = new ArrayList<>();
-        for (Cost cost : crate.getCosts()) {
-            List<CrateKeyCost.Entry> entries = new ArrayList<>();
-            for (CostEntry entry : cost.getEntries()) {
-                if (entry instanceof KeyCostEntry keyEntry) {
-                    entries.add(new CrateKeyCost.Entry(true, keyEntry.getKeyId(), keyEntry.getAmount(), keyEntry.isValid()));
-                } else {
-                    entries.add(new CrateKeyCost.Entry(false, null, 0, entry.isValid()));
-                }
+        if (requirement != null) {
+            for (Map.Entry<Identifier, KeyRequirementEntry> entry : requirement.getKeyEntryMap().entrySet()) {
+                int amount = entry.getValue() == null ? 0 : entry.getValue().getAmount();
+                boolean valid = Crates.key(entry.getKey()).isPresent();
+                options.add(new CrateKeyCost.Option(true,
+                    List.of(new CrateKeyCost.Entry(true, entry.getKey().value(), amount, valid))));
             }
-            options.add(new CrateKeyCost.Option(cost.isEnabled(), entries));
         }
-        return CrateKeyCost.of(options).flatMap(result -> Optional.ofNullable(keys().getKeyById(result.keyId()))
+        return CrateKeyCost.of(options).flatMap(result -> Crates.id(result.keyId()).flatMap(Crates::key)
             .map(key -> new KeyCost(key, result.keysPerOpening())));
     }
 
     public Availability availability(Player player, Crate crate) {
-        if (crate.isOpeningCooldownEnabled()) {
+        CrateCooldownComponent cooldowns = crate.getComponentOrNull(CrateComponentKeys.COOLDOWN);
+        if (cooldowns != null && (cooldowns.getGlobalCooldown().isEffectivelyEnabled()
+            || cooldowns.getIndividualCooldown().isEffectivelyEnabled())) {
             return Availability.COOLDOWN;
         }
-        if (isSelectable(crate)) {
+        SelectableRewardsComponent selectable = crate.getComponentOrNull(CrateComponentKeys.SELECTABLE_REWARDS);
+        if (selectable != null && selectable.isEnabled()) {
             return Availability.SELECTABLE;
         }
         if (keyCost(crate).isEmpty()) {
             return Availability.NO_KEY_COST;
         }
-        if (!crate.hasPermission(player)) {
-            return Availability.NO_PERMISSION;
-        }
         return Availability.AVAILABLE;
-    }
-
-    /** Same choice as ExcellentCrates' opening manager: the crate's opening provider when openings are enabled. */
-    private static boolean isSelectable(Crate crate) {
-        if (!crate.isOpeningEnabled()) {
-            return false;
-        }
-        OpeningProvider provider = CratesAPI.plugin().getOpeningManager().getProviderById(crate.getOpeningId());
-        return provider instanceof SelectableProvider;
     }
 
     /** Every reward of the crate that is not excluded, in the crate's order, with this player's price. */
@@ -172,12 +172,13 @@ public final class ExchangeService {
         Map<String, Double> chances = RewardChance.percentages(candidates);
         Map<String, Double> priceChances = priceChances(settings, candidates);
         List<Offer> result = new ArrayList<>();
-        for (Reward reward : crate.getRewards()) {
-            if (settings.isRewardExcluded(crate.getId(), reward.getId())) {
+        for (Reward reward : Crates.rewardsOf(crate)) {
+            String rewardId = Crates.rewardId(reward);
+            if (settings.isRewardExcluded(crate.idString(), rewardId)) {
                 continue;
             }
-            Double chance = chances.get(reward.getId());
-            Double priceChance = priceChances.get(reward.getId());
+            Double chance = chances.get(rewardId);
+            Double priceChance = priceChances.get(rewardId);
             OptionalInt cost = keyCost.isEmpty() || priceChance == null ? OptionalInt.empty()
                 : ExchangeCost.keys(priceChance, settings.costMultiplier(), keyCost.get().keysPerOpening(), settings.maxCost());
             result.add(new Offer(reward, cost, chance == null ? 0.0 : chance));
@@ -192,18 +193,30 @@ public final class ExchangeService {
             : RewardChance.percentages(candidates);
     }
 
-    /** The crate's rewards for this player; excluded rewards still count, because the crate still rolls them. */
+    /**
+     * The crate's rewards for this player; excluded rewards still count, because the crate still rolls them. A reward is
+     * winnable when ExcellentCrates lists it as available for the player (weight above 0, win limits and cooldowns).
+     */
     private static List<RewardChance.Candidate> candidates(Player player, Crate crate) {
+        Set<String> available = new HashSet<>();
+        RewardsAPI rewards = Crates.rewards().orElse(null);
+        if (rewards != null) {
+            for (Reward reward : rewards.getAvailableRewards(crate, player)) {
+                available.add(Crates.rewardId(reward));
+            }
+        }
         List<RewardChance.Candidate> candidates = new ArrayList<>();
-        for (Reward reward : crate.getRewards()) {
-            candidates.add(new RewardChance.Candidate(reward.getId(), reward.getRarity().getId(), reward.getWeight(),
-                reward.getRarity().getWeight(), reward.canWin(player)));
+        for (Reward reward : Crates.rewardsOf(crate)) {
+            RarityComponent rarity = reward.getComponentOrNull(RewardComponentKeys.RARITY);
+            String rarityId = rarity == null || !rarity.isEnabled() ? null : rarity.getRarityId().value();
+            String rewardId = Crates.rewardId(reward);
+            candidates.add(new RewardChance.Candidate(rewardId, rarityId, reward.getWeight(), available.contains(rewardId)));
         }
         return candidates;
     }
 
     public int keyCount(Player player, CrateKey key) {
-        return keys().getKeysAmount(player, key);
+        return Crates.keys().map(api -> api.getBalanceAPI().countKeys(player, key)).orElse(0);
     }
 
     /**
@@ -231,15 +244,19 @@ public final class ExchangeService {
             return;
         }
         Crate crate = crate(crateId).orElse(null);
-        Reward reward = crate == null ? null : crate.getReward(rewardId);
+        Reward reward = crate == null ? null : reward(crate, rewardId).orElse(null);
         KeyCost keyCost = crate == null ? null : keyCost(crate).orElse(null);
-        if (crate == null || reward == null || keyCost == null || availability(player, crate) != Availability.AVAILABLE
-            || plugin.settings().isRewardExcluded(crate.getId(), reward.getId()) || !reward.canWin(player)) {
+        RewardsAPI rewards = Crates.rewards().orElse(null);
+        KeyBalanceAPI keys = Crates.keys().map(api -> api.getBalanceAPI()).orElse(null);
+        if (crate == null || reward == null || keyCost == null || rewards == null || keys == null
+            || availability(player, crate) != Availability.AVAILABLE
+            || plugin.settings().isRewardExcluded(crate.idString(), rewardId)) {
             messages.send(player, MessageKey.EXCHANGE_CHANGED);
             return;
         }
         Settings settings = plugin.settings();
-        Double chance = priceChances(settings, candidates(player, crate)).get(reward.getId());
+        // Only winnable rewards have a price chance, so a reward the player can no longer win stops here.
+        Double chance = priceChances(settings, candidates(player, crate)).get(rewardId);
         OptionalInt cost = chance == null ? OptionalInt.empty()
             : ExchangeCost.keys(chance, settings.costMultiplier(), keyCost.keysPerOpening(), settings.maxCost());
         if (cost.isEmpty() || cost.getAsInt() != shownCost) {
@@ -248,27 +265,30 @@ public final class ExchangeService {
         }
         int price = cost.getAsInt();
         CrateKey key = keyCost.key();
-        KeyManager keys = keys();
 
         ExchangeTransaction.Result result = ExchangeTransaction.run(price, new ExchangeTransaction.KeyWallet() {
             @Override
             public int count() {
-                return keys.getKeysAmount(player, key);
+                return keys.countKeys(player, key);
             }
 
             @Override
             public void take(int amount) {
-                keys.takeKey(player, key, amount);
+                keys.removeKey(player, key, amount);
             }
 
             @Override
             public void giveBack(int amount) {
-                keys.giveKey(player, key, amount);
+                keys.addKey(player, key, amount);
             }
-        }, () -> player.getInventory().firstEmpty() != -1, () -> reward.give(player));
+        }, () -> player.getInventory().firstEmpty() != -1, () -> {
+            // Like an opening: give the reward, then count it towards the reward's win limits and cooldowns.
+            rewards.getGrant().giveReward(player, crate, reward);
+            rewards.getQuota().applyQuotas(player, crate, reward);
+        });
 
         String who = player.getName() + " (" + player.getUniqueId() + ")";
-        String what = "crate '" + crate.getId() + "', reward '" + reward.getId() + "', price " + price + " '" + key.getId() + "' keys";
+        String what = "crate '" + crate.idString() + "', reward '" + rewardId + "', price " + price + " '" + key.idString() + "' keys";
         switch (result.outcome()) {
             case NOT_ENOUGH_KEYS -> messages.send(player, MessageKey.EXCHANGE_NOT_ENOUGH_KEYS,
                 Messages.text("cost", price), Messages.text("keys", result.before()));
@@ -287,12 +307,8 @@ public final class ExchangeService {
             case DONE -> {
                 plugin.getLogger().info(who + " used the key exchange: " + what + ".");
                 messages.send(player, MessageKey.EXCHANGE_SUCCESS, Messages.text("cost", price),
-                    Messages.formatted("reward", reward.getName()));
+                    Messages.formatted("reward", reward.getPreview().getName()));
             }
         }
-    }
-
-    private static KeyManager keys() {
-        return CratesAPI.getKeyManager();
     }
 }

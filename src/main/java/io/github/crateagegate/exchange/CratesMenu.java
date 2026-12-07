@@ -16,7 +16,8 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import su.nightexpress.excellentcrates.crate.impl.Crate;
+import io.github.crateagegate.crates.Crates;
+import su.nightexpress.excellentcrates.api.crate.Crate;
 
 /** Exchange menu 1: the crates. */
 public final class CratesMenu extends Menu {
@@ -56,10 +57,10 @@ public final class CratesMenu extends Menu {
                 case AVAILABLE -> MessageKey.EXCHANGE_CRATE_LORE;
                 case COOLDOWN -> MessageKey.EXCHANGE_CRATE_COOLDOWN_LORE;
                 default -> MessageKey.EXCHANGE_CRATE_UNAVAILABLE_LORE;
-            }, Messages.text("rewards", crate.getRewards().size()));
+            }, Messages.text("rewards", Crates.rewardsOf(crate).size()));
             getInventory().setItem(slot, crateIcon(m, crate, status));
             if (available) {
-                crateBySlot.put(slot, crate.getId());
+                crateBySlot.put(slot, crate.idString());
             }
         }
         if (hasPrevious) {
@@ -75,14 +76,14 @@ public final class CratesMenu extends Menu {
     /**
      * The icon of a crate: the material of its item, its own name and description, then the given lines.
      *
-     * <p>The name is set here on purpose. ExcellentCrates' {@code Crate.getItemStack()} is the physical crate item and
-     * carries no display name (the name lives only in {@code Crate.getName()}), so using it as it is showed every crate
-     * as a plain "Chest".
+     * <p>The name is set here on purpose: the crate's item may carry no display name (the name lives in the crate's
+     * display settings), so using it as it is could show a crate as a plain "Chest".
      */
     static ItemStack crateIcon(Messages m, Crate crate, List<Component> lines) {
-        ItemStack icon = displayCopy(crate.getItemStack(), Material.CHEST);
-        setName(icon, m.itemText(MessageKey.EXCHANGE_CRATE_NAME, Messages.formatted("crate", crate.getName())));
-        List<Component> lore = new ArrayList<>(m.formattedLines(crate.getDescription()));
+        ItemStack icon = displayCopy(Crates.api().map(api -> api.getCratesAPI().items().createTaggedItem(crate)).orElse(null),
+            Material.CHEST);
+        setName(icon, m.itemText(MessageKey.EXCHANGE_CRATE_NAME, Messages.formatted("crate", crate.getDisplay().getName())));
+        List<Component> lore = new ArrayList<>(m.formattedLines(crate.getDisplay().getLore()));
         if (!lore.isEmpty() && !lines.isEmpty()) {
             lore.add(Component.empty());
         }

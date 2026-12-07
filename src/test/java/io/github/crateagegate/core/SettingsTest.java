@@ -123,6 +123,17 @@ class SettingsTest {
     }
 
     @Test
+    void gateScopeIsReadAndChecked() {
+        List<String> problems = new ArrayList<>();
+        assertEquals(Settings.GateScope.ALL, Settings.defaults().gateScope());
+        assertEquals(Settings.GateScope.KEY_CRATES, Settings.parse(Map.of("gate.crates", "Key-Crates"), problems).gateScope());
+        assertEquals(Settings.GateScope.ALL, Settings.parse(Map.of("gate.crates", "all"), problems).gateScope());
+        assertTrue(problems.isEmpty());
+        assertEquals(Settings.GateScope.ALL, Settings.parse(Map.of("gate.crates", "some"), problems).gateScope());
+        assertEquals(1, problems.size());
+    }
+
+    @Test
     void whoDecidesExchangeAccess() {
         assertTrue(Settings.Who.MINORS.allows(Optional.of(AgeStatus.MINOR)));
         assertFalse(Settings.Who.MINORS.allows(Optional.of(AgeStatus.ADULT)));

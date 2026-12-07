@@ -5,7 +5,7 @@ dependencyResolutionManagement {
         maven("https://repo.papermc.io/repository/maven-public/") {
             name = "papermc"
         }
-        // ExcellentCrates 6.6.1 is published on Modrinth's Maven endpoint (byte-identical to the release jar).
+        // ExcellentCrates is published on Modrinth's Maven endpoint (the release jars).
         maven("https://api.modrinth.com/maven") {
             name = "modrinth"
             content {

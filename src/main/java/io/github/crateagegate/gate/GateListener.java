@@ -11,11 +11,16 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import su.nightexpress.excellentcrates.api.event.CrateOpenEvent;
+import io.github.crateagegate.core.Settings;
+import io.github.crateagegate.crates.Crates;
+import su.nightexpress.excellentcrates.api.crate.Crate;
+import su.nightexpress.excellentcrates.api.crate.event.CratePipelinePreStartEvent;
 
 /**
- * Stops crate openings of players who have not answered or answered "under 18". Previews are a different action
- * in ExcellentCrates and never fire this event, so they stay open for everyone.
+ * Stops crate openings of players who have not answered or answered "under 18". ExcellentCrates 7 starts every
+ * opening (crate block, crate item, the open command) with {@link CratePipelinePreStartEvent}; previews are a
+ * different action and never fire it, so they stay open for everyone. With {@code gate.crates: key-crates} only crates
+ * that cost keys are stopped.
  */
 public final class GateListener implements Listener {
 
@@ -27,9 +32,13 @@ public final class GateListener implements Listener {
         this.plugin = plugin;
     }
 
-    /** Whether the gate stops this player's opening now (gate on, no bypass, and not a loaded ADULT answer). */
-    private boolean blocks(Player player) {
-        if (!plugin.settings().gateEnabled() || player.hasPermission(BYPASS_PERMISSION)) {
+    /** Whether the gate stops this opening now (gate on, crate in scope, no bypass, and not a loaded ADULT answer). */
+    private boolean blocks(Player player, Crate crate) {
+        Settings settings = plugin.settings();
+        if (!settings.gateEnabled() || player.hasPermission(BYPASS_PERMISSION)) {
+            return false;
+        }
+        if (settings.gateScope() == Settings.GateScope.KEY_CRATES && !Crates.costsKeys(crate)) {
             return false;
         }
         UUID id = player.getUniqueId();
@@ -38,16 +47,16 @@ public final class GateListener implements Listener {
 
     /** Cancels again last, in case another plugin un-cancelled a blocked opening. No messages here. */
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void onCrateOpenFinal(CrateOpenEvent event) {
-        if (!event.isCancelled() && blocks(event.getPlayer())) {
+    public void onCrateOpenFinal(CratePipelinePreStartEvent event) {
+        if (!event.isCancelled() && blocks(event.getPlayer(), event.getCrate())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onCrateOpen(CrateOpenEvent event) {
+    public void onCrateOpen(CratePipelinePreStartEvent event) {
         Player player = event.getPlayer();
-        if (!blocks(player)) {
+        if (!blocks(player, event.getCrate())) {
             return;
         }
         event.setCancelled(true);

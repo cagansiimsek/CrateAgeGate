@@ -25,10 +25,18 @@ import java.util.Set;
  * @param excludedCrates  {@code exchange.excluded-crates}, lower case crate ids
  * @param excludedRewards {@code exchange.excluded-rewards}, lower case {@code crate:reward} pairs
  */
-public record Settings(boolean gateEnabled, int questionDelay, Who who, Pricing pricing, double costMultiplier, int maxCost,
+public record Settings(boolean gateEnabled, GateScope gateScope, int questionDelay, Who who, Pricing pricing, double costMultiplier, int maxCost,
                        Set<String> excludedCrates, Set<String> excludedRewards) {
 
     public static final String FILE = "config.yml";
+
+    /** Which crate openings the age question stops. */
+    public enum GateScope {
+        /** Every crate opening, also crates opened without a key (such as item crates). */
+        ALL,
+        /** Only crates that cost keys to open. */
+        KEY_CRATES
+    }
 
     /** Who may use the key exchange. */
     public enum Who {
@@ -56,7 +64,7 @@ public record Settings(boolean gateEnabled, int questionDelay, Who who, Pricing 
     }
 
     public static Settings defaults() {
-        return new Settings(true, 10, Who.MINORS, Pricing.CHANCE, 1.0, 0, Set.of(), Set.of());
+        return new Settings(true, GateScope.ALL, 10, Who.MINORS, Pricing.CHANCE, 1.0, 0, Set.of(), Set.of());
     }
 
     public boolean isCrateExcluded(String crateId) {
@@ -77,6 +85,7 @@ public record Settings(boolean gateEnabled, int questionDelay, Who who, Pricing 
     public static Settings parse(Map<String, ?> values, List<String> problems) {
         Settings d = defaults();
         boolean gateEnabled = readBoolean(values, "gate.enabled", d.gateEnabled(), problems);
+        GateScope gateScope = readGateScope(values, d.gateScope(), problems);
         int questionDelay = readDelay(values, d.questionDelay(), problems);
         Who who = readWho(values, d.who(), problems);
         Pricing pricing = readPricing(values, d.pricing(), problems);
@@ -84,7 +93,7 @@ public record Settings(boolean gateEnabled, int questionDelay, Who who, Pricing 
         int maxCost = readMaxCost(values, d.maxCost(), problems);
         Set<String> crates = readIds(values, "exchange.excluded-crates", false, problems);
         Set<String> rewards = readIds(values, "exchange.excluded-rewards", true, problems);
-        return new Settings(gateEnabled, questionDelay, who, pricing, multiplier, maxCost, crates, rewards);
+        return new Settings(gateEnabled, gateScope, questionDelay, who, pricing, multiplier, maxCost, crates, rewards);
     }
 
     private static boolean readBoolean(Map<String, ?> values, String key, boolean fallback, List<String> problems) {
@@ -111,6 +120,23 @@ public record Settings(boolean gateEnabled, int questionDelay, Who who, Pricing 
         }
         problems.add(problem(key, raw, "expected a whole number from 1 to 200"));
         return fallback;
+    }
+
+    private static GateScope readGateScope(Map<String, ?> values, GateScope fallback, List<String> problems) {
+        String key = "gate.crates";
+        Object raw = values.get(key);
+        if (raw == null) {
+            return fallback;
+        }
+        String text = String.valueOf(raw).trim().toLowerCase(Locale.ROOT);
+        return switch (text) {
+            case "all" -> GateScope.ALL;
+            case "key-crates" -> GateScope.KEY_CRATES;
+            default -> {
+                problems.add(problem(key, raw, "expected all or key-crates"));
+                yield fallback;
+            }
+        };
     }
 
     private static Who readWho(Map<String, ?> values, Who fallback, List<String> problems) {

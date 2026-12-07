@@ -10,6 +10,11 @@ gate:
   # Crate previews are never blocked. Players with the permission crateagegate.bypass are never asked.
   enabled: true
 
+  # Which crate openings the question stops:
+  #   all        - every crate opening, also crates opened without a key (for example crates given as items)
+  #   key-crates - only crates that cost keys to open
+  crates: all
+
   # Ticks (20 = 1 second) between a stopped crate opening and the age question menu. The crate pushes the player back
   # first; Bedrock players (Geyser) may not see a menu that opens while they are still moving. Whole number, 1 to 200.
   # The chat also shows a clickable line that opens the question (/agequestion), in case the menu does not appear.
@@ -23,15 +28,16 @@ exchange:
 
   # How a reward's price is worked out:
   #   chance - from the reward's own chance (below). A rare reward is expensive, whatever it is worth.
-  #   rarity - from the chance of the reward's rarity: every reward of a rarity has the same price. With rarities
-  #            common 70, rare 25, mythic 5 that is 2, 4 and 20 keys at a multiplier of 1.0.
+  #   rarity - from the chance of winning any reward of the reward's rarity: every reward of a rarity has the same
+  #            price. When common rewards make up 70% of the weight, rare 25% and mythic 5%, that is 2, 4 and 20 keys
+  #            at a multiplier of 1.0.
   pricing: chance
 
   # Price of a reward in keys of its crate:
   #   cost = round up (cost-multiplier x keys per opening x 100 / chance in percent), at least 1
-  # The chance is the real chance this player has to win the reward with one opening (with pricing: rarity, the chance
-  # of rolling the reward's rarity, counting only rarities that still have a reward this player can win). Keys per opening is what one
-  # opening of the crate costs (the cheapest cost option when there are several).
+  # The chance is the real chance this player has to win the reward with one opening: its weight over the weights of the
+  # rewards this player can win (with pricing: rarity, the chance of winning any reward of the reward's rarity).
+  # Keys per opening is what one opening of the crate costs.
   # Example: a reward with a 5% chance in a 1-key crate costs 20 keys at 1.0 and 30 keys at 1.5.
   # Crates with an opening cooldown, crates that cost anything other than one kind of key, and crates whose opening
   # lets the player pick rewards are never offered.

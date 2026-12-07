@@ -3,13 +3,14 @@ plugins {
 }
 
 group = "io.github.crateagegate"
-version = "0.3.1"
+version = "0.4.0"
 
 dependencies {
     // Provided by the server at runtime; never bundled into the jar.
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    compileOnly("maven.modrinth:excellentcrates:6.6.1") { isTransitive = false }
-    compileOnly("su.nightexpress.nightcore:main:2.16.6") { isTransitive = false }
+    // ExcellentCrates 7 (the plugin jar carries its public API) and nightcore, the library it is built on.
+    compileOnly("maven.modrinth:excellentcrates:${property("excellentcratesVersion")}") { isTransitive = false }
+    compileOnly("su.nightexpress.nightcore:main:${property("nightcoreVersion")}") { isTransitive = false }
 
     // Tests run without a server; they read the bundled YAML files with the Paper API.
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
@@ -22,7 +23,7 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.release = 21
+    options.release = 25
     options.compilerArgs.add("-Xlint:deprecation")
 }
 

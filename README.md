@@ -12,12 +12,13 @@ A Paper plugin for [ExcellentCrates](https://modrinth.com/plugin/excellentcrates
 - A player cannot change their own answer. Staff can (`/crateagegate set`).
 - Crate previews stay open for everyone.
 
-The plugin applies to all crates. It makes no network calls, has no telemetry and no update checker.
+By default the plugin applies to all crates, also crates opened without a key (`gate.crates`). It makes no network calls, has no telemetry and no update checker.
 
 ## Requirements
 
-- Paper 1.21.11 (Java 21)
-- ExcellentCrates 6.6.x (tested against 6.6.1) and its library nightcore
+- Paper 1.21.11 (Java 25)
+- ExcellentCrates 7.x (built against 7.3.0) and its library nightcore 2.17
+- For ExcellentCrates 6.6.x use CrateAgeGate 0.3.1.
 
 ## Install
 
@@ -57,6 +58,7 @@ answer.
 | Key | Default | Meaning |
 |---|---|---|
 | `gate.enabled` | `true` | `false`: the plugin leaves crate openings alone. |
+| `gate.crates` | `all` | `all`: every crate opening is stopped until the player answered. `key-crates`: only crates that cost keys to open. |
 | `gate.question-delay-ticks` | `10` | Ticks between a stopped opening and the question menu (1 to 200), so players who are still being pushed back (Bedrock) see it. |
 | `exchange.who` | `minors` | `minors`: only players who answered "under 18" may use the exchange. `everyone`: all players with the permission. |
 | `exchange.pricing` | `chance` | `chance`: a reward's price comes from its own chance. `rarity`: from its rarity's chance, so every reward of a rarity costs the same (see below). |
@@ -71,21 +73,18 @@ the plugin shows (MiniMessage format); a missing or wrong text falls back to the
 ## The key exchange
 
 1. `/keyexchange` lists the crates. A crate is offered only when all of this is true:
-   - every enabled cost option of the crate consists only of key entries, all for the **same** key. A crate that is
-     free, costs money in any option, has an empty or broken option, or accepts different keys is shown as not
-     available;
-   - the crate has **no opening cooldown**. A crate with `OpeningCooldown` enabled is shown as not available with its
-     own line, so the exchange can never get around the crate's cooldown or its opening limit (in ExcellentCrates the
-     opening limit only works together with the cooldown);
-   - the crate's opening does not let the player **pick** rewards (a "selectable" opening);
-   - the player has permission to open the crate.
+   - the crate's key requirement is on and holds exactly **one** key (with an amount of 1 or more). A crate that is
+     free, or that can be paid with different keys, is shown as not available;
+   - the crate has **no opening cooldown** (global or per player). Such a crate is shown as not available with its own
+     line, so the exchange can never get around the crate's cooldown;
+   - the crate does not let the player **pick** rewards (selectable rewards).
 2. Clicking a crate lists its rewards, each with its chance, its price and the number of keys the player has. The menus
    are plain chest menus (they work for Bedrock players too): a striped awning on the top row, a frame, 28 icons per
    page, and the buttons (back, previous, your keys, next) in the bottom row. Crate icons show the crate's item
    material with the crate's own name, description and number of rewards. Colours and wording are in `messages.yml`
    (`exchange.*`).
 3. Clicking a reward opens a confirm page. **Confirm** takes the keys and gives the reward right away, the same way an
-   opening would give it (items, commands, broadcast, win limits, the crate's reward log). Everything is checked again
+   opening would give it (items, commands, broadcast), and counts it towards the reward's win limits and cooldowns. Everything is checked again
    at that moment: the crate's rules above, the price, the keys the player has, whether crate and reward still exist,
    the player's answer.
    - If taking the keys does not take exactly the price, whatever was taken is given back and nothing is given.
@@ -95,7 +94,7 @@ the plugin shows (MiniMessage format); a missing or wrong text falls back to the
      that staff were informed, and the server log has a warning with the player, crate, reward, price and the error,
      so staff can check by hand.
 
-Rewards the crate would not let the player win at the moment (win limits, reward cooldowns, reward permissions) are not
+Rewards the crate would not let the player win at the moment (win limits, reward cooldowns) are not
 available in the exchange either. An exchange counts towards a reward's win limits like an opening does, but it is not
 an opening: it does not count for crate milestones or opening statistics.
 
@@ -105,26 +104,23 @@ an opening: it does not count for crate milestones or opening statistics.
 price in keys = round up( cost-multiplier × keys per opening × 100 / chance in % ), at least 1
 ```
 
-Keys per opening is what one opening of the crate costs: the sum of the key entries of a cost option. When a crate has
-several cost options, the player chooses which one to pay for each opening, so the cheapest option is used.
+Keys per opening is what one opening of the crate costs: the amount of its key entry.
 
 The chance is the real chance this player has to win the reward with one opening, worked out the way ExcellentCrates
-rolls: only rewards the player can win take part; first a rarity is picked by its weight among the rarities that still
-have such a reward, then a reward is picked by its weight within that rarity:
+rolls (version 7): only rewards the player can win take part, and one of them is picked by its weight:
 
 ```
-chance in % = 100 × (rarity weight / sum of those rarity weights)
-                  × (reward weight / sum of the weights of the winnable rewards of that rarity)
+chance in % = 100 × reward weight / sum of the weights of the winnable rewards
 ```
 
 Rewards left out of the exchange in `config.yml` still count in these sums, because the crate still rolls them.
 
-With `pricing: rarity` the chance in the formula is the chance of rolling the reward's rarity (its weight over the sum
-of the weights of the rarities that still have a reward the player can win), so every reward of one rarity has the same
-price. The reward icons still show each reward's own chance.
+With `pricing: rarity` the chance in the formula is the chance of winning any reward of the reward's rarity (the sum of
+the chances of the winnable rewards of that rarity; a reward without a rarity counts alone), so every reward of one
+rarity has the same price. The reward icons still show each reward's own chance.
 
-**Example.** A crate costs 1 key per opening and has the rarities common (weight 70), rare (25) and mythic (5). The
-mythic rarity holds a single reward. Its chance is 5 %, so with `cost-multiplier: 1.0` it costs 100 / 5 = **20 keys**;
+**Example.** A crate costs 1 key per opening. Its common rewards weigh 70 together, its rare rewards 25 and its single
+mythic reward 5. The mythic reward's chance is 5 %, so with `cost-multiplier: 1.0` it costs 100 / 5 = **20 keys**;
 with `1.5` it costs 30 keys. If the crate cost 2 keys per opening, it would cost 40 keys. A reward with a 3 % chance
 costs 100 / 3 = 33.3, rounded up to **34 keys**. With `pricing: rarity` every common reward costs 100 / 70 → **2 keys**,
 every rare reward 100 / 25 = **4 keys** and every mythic reward **20 keys**.
@@ -157,9 +153,10 @@ if (api != null) {
 ./gradlew build
 ```
 
-The jar is written to `build/libs/`. The build downloads Paper's API from PaperMC's repository, ExcellentCrates 6.6.1
-from Modrinth's Maven endpoint (`maven.modrinth:excellentcrates:6.6.1`) and nightcore from its author's repository
-(`su.nightexpress.nightcore:main:2.16.6`); both are compile-only and are not bundled.
+The build needs JDK 25 (ExcellentCrates 7 is compiled for Java 25). The jar is written to `build/libs/`. The build
+downloads Paper's API from PaperMC's repository, ExcellentCrates from Modrinth's Maven endpoint
+(`maven.modrinth:excellentcrates`, version `excellentcratesVersion` in `gradle.properties`) and nightcore from its
+author's repository (`su.nightexpress.nightcore:main`, `nightcoreVersion`); both are compile-only and are not bundled.
 
 ## Limits
 
@@ -168,14 +165,11 @@ from Modrinth's Maven endpoint (`maven.modrinth:excellentcrates:6.6.1`) and nigh
   responsible for following the law where they and their players are, and for following Mojang's usage rules
   (Minecraft EULA and Usage Guidelines).
 - Only ExcellentCrates crates are covered. Other plugins that hand out random rewards are not.
-- For crates that use a GUI (spinner) opening animation, ExcellentCrates may roll only from the rarities configured
-  for that animation. The plugin cannot see that setting through ExcellentCrates' public API, so for such crates the
-  price follows the crate's own rarity weights and can differ from the animation's real chance.
 - Reward items that do not fit into the inventory are dropped at the player's feet, exactly as in a normal opening.
-- Crates whose opening lets the player pick rewards ("selectable" openings) are recognised through ExcellentCrates'
-  opening settings and left out of the exchange. A crate that uses a custom opening type from another add-on that works
-  the same way cannot be recognised; leave such a crate out with `exchange.excluded-crates`.
-- The gate works by cancelling ExcellentCrates' crate-opening event (again at the latest normal priority, `HIGHEST`).
+- Crates with selectable rewards are recognised through the crate's settings and left out of the exchange. A crate
+  that lets players pick rewards through another add-on cannot be recognised; leave it out with
+  `exchange.excluded-crates`.
+- The gate works by cancelling ExcellentCrates' event that starts every opening (`CratePipelinePreStartEvent`) (again at the latest normal priority, `HIGHEST`).
   Another plugin that un-cancels that event after that (for example at `MONITOR`, which Bukkit advises against) can
   still let a player open a crate. The plugin cannot prevent that.
 
