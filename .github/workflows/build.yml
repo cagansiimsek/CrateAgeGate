@@ -19,5 +19,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      - name: TEMP list nightcore versions
+        run: |
+          curl -s https://repo.nightexpressdev.com/releases/su/nightexpress/nightcore/main/maven-metadata.xml | tail -20 || true
+          curl -s "https://api.modrinth.com/v2/project/excellentcrates/version" | jq -r '.[0:4][] | .version_number + " " + (.game_versions|join(",")) + " deps=" + ([.dependencies[]?|(.project_id+":"+(.version_id//"-")+":"+.dependency_type)]|join(" "))' || true
+          curl -s "https://api.modrinth.com/v2/project/nightcore/version" | jq -r '.[0:6][] | .version_number + " " + .id + " " + .date_published' || true
+          curl -s "https://api.modrinth.com/v2/project/nightcore" | jq -r '.id' || true
       - name: Build and test
         run: bash ./gradlew build --console=plain
