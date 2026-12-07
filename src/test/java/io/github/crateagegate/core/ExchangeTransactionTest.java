@@ -17,6 +17,7 @@ class ExchangeTransactionTest {
         int keys;
         int takeLimit = Integer.MAX_VALUE;
         RuntimeException takeError;
+        RuntimeException giveBackError;
         int givenBack;
 
         FakeWallet(int keys) {
@@ -38,6 +39,9 @@ class ExchangeTransactionTest {
 
         @Override
         public void giveBack(int amount) {
+            if (giveBackError != null) {
+                throw giveBackError;
+            }
             keys += amount;
             givenBack += amount;
         }
@@ -141,5 +145,17 @@ class ExchangeTransactionTest {
     void rejectsAPriceBelowOne() {
         assertThrows(IllegalArgumentException.class,
             () -> ExchangeTransaction.run(0, new FakeWallet(5), () -> true, this::give));
+    }
+
+    @Test
+    void aFailedGiveBackIsReportedNotThrown() {
+        FakeWallet wallet = new FakeWallet(20);
+        wallet.giveBackError = new IllegalStateException("store down");
+        Result result = ExchangeTransaction.run(10, wallet, () -> false, this::give);
+        assertEquals(Outcome.TAKE_MISMATCH, result.outcome());
+        assertEquals(10, result.taken());
+        assertEquals(0, result.givenBack());
+        assertSame(wallet.giveBackError, result.error());
+        assertEquals(0, rewardsGiven);
     }
 }

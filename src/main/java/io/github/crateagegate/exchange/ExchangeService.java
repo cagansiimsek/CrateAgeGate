@@ -275,11 +275,14 @@ public final class ExchangeService {
             @Override
             public void take(int amount) {
                 keys.removeKey(player, key, amount);
+                // save the player file at once, so a crash after the reward cannot bring the keys back (audit 2026-12-07 #11)
+                save(player);
             }
 
             @Override
             public void giveBack(int amount) {
                 keys.addKey(player, key, amount);
+                save(player);
             }
         }, () -> player.getInventory().firstEmpty() != -1, () -> {
             // Like an opening: give the reward, then count it towards the reward's win limits and cooldowns.
@@ -309,6 +312,15 @@ public final class ExchangeService {
                 messages.send(player, MessageKey.EXCHANGE_SUCCESS, Messages.text("cost", price),
                     Messages.formatted("reward", reward.getPreview().getName()));
             }
+        }
+    }
+
+    /** Saves the player file now; a failure is only logged (Paper saves again later). */
+    private void save(Player player) {
+        try {
+            player.saveData();
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "Saving " + player.getName() + " after a key exchange failed.", e);
         }
     }
 }

@@ -42,6 +42,16 @@ public final class ExchangeTransaction {
     private ExchangeTransaction() {
     }
 
+    /** Gives keys back; a failure is returned (and reported by the caller with 0 given back), never thrown. */
+    private static RuntimeException giveBack(KeyWallet wallet, int amount) {
+        try {
+            wallet.giveBack(amount);
+            return null;
+        } catch (RuntimeException e) {
+            return e;
+        }
+    }
+
     public static Result run(int price, KeyWallet wallet, BooleanSupplier hasFreeSlot, Runnable giveReward) {
         if (price < 1) {
             throw new IllegalArgumentException("price < 1");
@@ -59,13 +69,15 @@ public final class ExchangeTransaction {
         int taken = before - wallet.count();
         if (taken != price) {
             int back = Math.max(0, taken);
-            if (back > 0) {
-                wallet.giveBack(back);
-            }
-            return new Result(Outcome.TAKE_MISMATCH, before, taken, back, takeError);
+            RuntimeException backError = back > 0 ? giveBack(wallet, back) : null;
+            return new Result(Outcome.TAKE_MISMATCH, before, taken, backError == null ? back : 0,
+                takeError != null ? takeError : backError);
         }
         if (!hasFreeSlot.getAsBoolean()) {
-            wallet.giveBack(price);
+            RuntimeException backError = giveBack(wallet, price);
+            if (backError != null) {
+                return new Result(Outcome.TAKE_MISMATCH, before, taken, 0, backError);
+            }
             return new Result(Outcome.INVENTORY_FULL, before, taken, price, null);
         }
         try {
