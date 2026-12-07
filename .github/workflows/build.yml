@@ -19,11 +19,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: TEMP list nightcore versions
+      - name: TEMP inspect jars
         run: |
-          curl -s https://repo.nightexpressdev.com/releases/su/nightexpress/nightcore/main/maven-metadata.xml | tail -20 || true
-          curl -s "https://api.modrinth.com/v2/project/excellentcrates/version" | jq -r '.[0:4][] | .version_number + " " + (.game_versions|join(",")) + " deps=" + ([.dependencies[]?|(.project_id+":"+(.version_id//"-")+":"+.dependency_type)]|join(" "))' || true
-          curl -s "https://api.modrinth.com/v2/project/nightcore/version" | jq -r '.[0:6][] | .version_number + " " + .id + " " + .date_published' || true
-          curl -s "https://api.modrinth.com/v2/project/nightcore" | jq -r '.id' || true
+          curl -sL -o ec.jar https://api.modrinth.com/maven/maven/modrinth/excellentcrates/7.3.0/excellentcrates-7.3.0.jar
+          unzip -l ec.jar | awk '{print $4}' | grep '\.class$' | sed 's|/[^/]*$||' | sort -u | grep -v '^su/nightexpress/excellentcrates' | head -60
+          unzip -p ec.jar plugin.yml paper-plugin.yml 2>/dev/null | head -40
+          curl -sL -o nc.jar https://repo.nightexpressdev.com/releases/su/nightexpress/nightcore/main/2.17.0/main-2.17.0.jar
+          unzip -l nc.jar | awk '{print $4}' | grep '\.class$' | cut -d/ -f1-3 | sort -u | head
+          curl -s "https://api.modrinth.com/v2/search?query=nightcore" | jq -r '.hits[0:3][] | .slug + " " + .project_id'
       - name: Build and test
         run: bash ./gradlew build --console=plain
