@@ -119,3 +119,6 @@ admin:
 status:
   adult: "18 or older"
   minor: "under 18"
+batch:
+  # Opening several crate items at once (sneak + right-click) when fewer are left than were picked.
+  not-enough: "<prefix><red>You hold fewer of these than you picked. Nothing was opened; try again."

@@ -66,7 +66,9 @@ public enum MessageKey {
     ADMIN_OWN_ANSWER("admin.own-answer"),
     ADMIN_RELOADED("admin.reloaded"),
     STATUS_ADULT("status.adult"),
-    STATUS_MINOR("status.minor");
+    STATUS_MINOR("status.minor"),
+
+    BATCH_NOT_ENOUGH("batch.not-enough");
 
     private final String path;
     private final boolean list;

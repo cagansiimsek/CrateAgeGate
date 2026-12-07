@@ -53,6 +53,16 @@ public final class CrateAgeGatePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(ages, this);
         getServer().getPluginManager().registerEvents(gate, this);
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
+        // ExcellentCrates 7.3 lets a batch opening of crate items pay more times than items are held: cap it.
+        io.github.crateagegate.crates.Crates.api().ifPresentOrElse(crates -> {
+            try {
+                io.github.crateagegate.batch.ItemBatchLimit.register(this, crates.getCratesAPI().pipeline(),
+                    crates.getCratesAPI().items());
+            } catch (RuntimeException | LinkageError e) {
+                getLogger().log(java.util.logging.Level.SEVERE, "Could not limit batch openings of crate items to the"
+                    + " items held. Set max_batch_size: 1 in ExcellentCrates' crates.batch.yml until this works.", e);
+            }
+        }, () -> getLogger().warning("ExcellentCrates API not found: batch openings of crate items are NOT limited."));
 
         AdminCommand admin = new AdminCommand(this);
         PluginCommand adminCommand = Objects.requireNonNull(getCommand("crateagegate"));
