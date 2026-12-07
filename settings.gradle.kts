@@ -5,18 +5,11 @@ dependencyResolutionManagement {
         maven("https://repo.papermc.io/repository/maven-public/") {
             name = "papermc"
         }
-        // ExcellentCrates is published on Modrinth's Maven endpoint (the release jars).
+        // ExcellentCrates and nightcore are published on Modrinth's Maven endpoint (the release jars).
         maven("https://api.modrinth.com/maven") {
             name = "modrinth"
             content {
                 includeGroup("maven.modrinth")
-            }
-        }
-        // nightcore, the library ExcellentCrates is built on, from its author's public repository.
-        maven("https://repo.nightexpressdev.com/releases") {
-            name = "nightexpress"
-            content {
-                includeGroup("su.nightexpress.nightcore")
             }
         }
     }

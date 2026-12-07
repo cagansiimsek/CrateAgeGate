@@ -154,9 +154,10 @@ if (api != null) {
 ```
 
 The build needs JDK 25 (ExcellentCrates 7 is compiled for Java 25). The jar is written to `build/libs/`. The build
-downloads Paper's API from PaperMC's repository, ExcellentCrates from Modrinth's Maven endpoint
-(`maven.modrinth:excellentcrates`, version `excellentcratesVersion` in `gradle.properties`) and nightcore from its
-author's repository (`su.nightexpress.nightcore:main`, `nightcoreVersion`); both are compile-only and are not bundled.
+downloads Paper's API from PaperMC's repository, ExcellentCrates and nightcore from Modrinth's Maven endpoint
+(`maven.modrinth:excellentcrates` and `maven.modrinth:nightcore`, versions `excellentcratesVersion` and
+`nightcoreVersion` in `gradle.properties`); both are compile-only and are not bundled. (nightcore 2.17.0 on its
+author's Maven repository is an older build without the classes ExcellentCrates 7.3.0 needs.)
 
 ## Limits
 

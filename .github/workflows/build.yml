@@ -19,10 +19,5 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: TEMP inspect nightcore
-        run: |
-          curl -sL -o nc.jar https://api.modrinth.com/maven/maven/modrinth/nightcore/2.17.0/nightcore-2.17.0.jar
-          ls -la nc.jar
-          unzip -l nc.jar | awk '{print $4}' | grep '\.class$' | cut -d/ -f1-3 | sort -u | head
       - name: Build and test
         run: bash ./gradlew build --console=plain
