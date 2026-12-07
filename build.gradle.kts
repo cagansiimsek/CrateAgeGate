@@ -10,7 +10,7 @@ dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
     // ExcellentCrates 7 (the plugin jar carries its public API) and nightcore, the library it is built on.
     compileOnly("maven.modrinth:excellentcrates:${property("excellentcratesVersion")}") { isTransitive = false }
-    compileOnly("su.nightexpress.nightcore:main:${property("nightcoreVersion")}") { isTransitive = false }
+    compileOnly("maven.modrinth:nightcore:${property("nightcoreVersion")}") { isTransitive = false }
 
     // Tests run without a server; they read the bundled YAML files with the Paper API.
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")

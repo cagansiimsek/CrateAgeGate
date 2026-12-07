@@ -19,13 +19,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: TEMP inspect jars
+      - name: TEMP inspect nightcore
         run: |
-          curl -sL -o ec.jar https://api.modrinth.com/maven/maven/modrinth/excellentcrates/7.3.0/excellentcrates-7.3.0.jar
-          unzip -l ec.jar | awk '{print $4}' | grep '\.class$' | sed 's|/[^/]*$||' | sort -u | grep -v '^su/nightexpress/excellentcrates' | head -60
-          unzip -p ec.jar plugin.yml paper-plugin.yml 2>/dev/null | head -40
-          curl -sL -o nc.jar https://repo.nightexpressdev.com/releases/su/nightexpress/nightcore/main/2.17.0/main-2.17.0.jar
+          curl -sL -o nc.jar https://api.modrinth.com/maven/maven/modrinth/nightcore/2.17.0/nightcore-2.17.0.jar
+          ls -la nc.jar
           unzip -l nc.jar | awk '{print $4}' | grep '\.class$' | cut -d/ -f1-3 | sort -u | head
-          curl -s "https://api.modrinth.com/v2/search?query=nightcore" | jq -r '.hits[0:3][] | .slug + " " + .project_id'
       - name: Build and test
         run: bash ./gradlew build --console=plain
