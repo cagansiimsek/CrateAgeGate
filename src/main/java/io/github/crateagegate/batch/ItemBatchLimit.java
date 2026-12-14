@@ -48,16 +48,24 @@ public final class ItemBatchLimit {
         return count;
     }
 
-    private static boolean fromItem(PipelineContext context) {
+    /**
+     * Whether the opening comes from a crate ITEM of this crate (a pouch in the hand). A crate block opened with a key in the
+     * hand also carries an item (the key), which must not count: the key is not a crate item, so the cap would be 0 and every
+     * key opening was stopped (bug 2026-12-14, keys "don't work").
+     */
+    private static boolean fromItem(PipelineContext context, Crate crate, CrateItemAPI items) {
         CrateSourcePipelineComponent source = context.getComponentOrNull(PipelineComponentKeys.CRATE_SOURCE);
-        return source != null && source.getItemStack() != null;
+        if (source == null || source.getItemStack() == null || source.getItemStack().isEmpty()) {
+            return false;
+        }
+        return items.isCrateItem(source.getItemStack(), crate);
     }
 
     private record Cap(CrateItemAPI items) implements PipelineStage {
         @Override
         public void intercept(Player player, Crate crate, PipelineContext context, PipelineChain chain) {
             BatchPipelineComponent batch = context.getComponentOrNull(PipelineComponentKeys.BATCH);
-            if (batch != null && fromItem(context)) {
+            if (batch != null && fromItem(context, crate, items)) {
                 batch.limitMaxAllowed(Math.max(1, held(player, crate, items)));
             }
             chain.proceed(player, context);
@@ -68,7 +76,7 @@ public final class ItemBatchLimit {
         @Override
         public void intercept(Player player, Crate crate, PipelineContext context, PipelineChain chain) {
             BatchPipelineComponent batch = context.getComponentOrNull(PipelineComponentKeys.BATCH);
-            if (batch != null && fromItem(context) && held(player, crate, items) < batch.getSelectedAmount()) {
+            if (batch != null && fromItem(context, crate, items) && held(player, crate, items) < batch.getSelectedAmount()) {
                 plugin.messages().send(player, MessageKey.BATCH_NOT_ENOUGH);
                 chain.abort();
                 return;
